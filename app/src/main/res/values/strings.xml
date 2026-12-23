@@ -19,4 +19,17 @@
     <string name="hint_password_min">Minimal 8 karakter</string>
     <string name="prompt_to_register">Belum punya akun? Daftar</string>
     <string name="prompt_to_login">Sudah punya akun? Masuk</string>
+
+    <!-- Navigasi & Katalog -->
+    <string name="title_home">Katalog StreetVibe</string>
+    <string name="title_detail_produk">Detail Produk</string>
+    <string name="hint_search">Cari baju, merek, atau gaya...</string>
+    <string name="kategori_semua">Semua</string>
+    <string name="kategori_celana">Celana</string>
+    <string name="kategori_baju">Baju/Kemeja</string>
+    <string name="kategori_kaos">Kaos</string>
+    <string name="kategori_topi">Topi</string>
+    <string name="kategori_jaket">Jaket &amp; Outerwear</string>
+    <string name="kategori_sepatu">Sepatu</string>
+    <string name="kategori_tas">Tas &amp; Aksesoris</string>
 </resources>
