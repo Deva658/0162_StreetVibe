@@ -44,4 +44,13 @@
     <string name="status_terjual">Terjual</string>
     <string name="btn_beli_sekarang">Beli Sekarang</string>
 
+    <!-- Feedback & Umum -->
+    <string name="loading">Memuat data...</string>
+    <string name="retry">Coba Lagi</string>
+    <string name="kembali">Kembali</string>
+    <string name="empty_products">Belum ada produk tersedia.</string>
+    <string name="err_field_required">Semua kolom wajib diisi</string>
+    <string name="err_email_invalid">Format email tidak valid</string>
+    <string name="err_password_short">Kata sandi minimal 8 karakter</string>
+    <string name="err_network">Gagal terhubung ke server API</string>
 </resources>
