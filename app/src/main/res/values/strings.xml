@@ -32,4 +32,16 @@
     <string name="kategori_jaket">Jaket &amp; Outerwear</string>
     <string name="kategori_sepatu">Sepatu</string>
     <string name="kategori_tas">Tas &amp; Aksesoris</string>
+
+    <!-- Detail Produk -->
+    <string name="label_brand">Merek</string>
+    <string name="label_ukuran">Ukuran</string>
+    <string name="label_kondisi">Kondisi</string>
+    <string name="label_status">Status</string>
+    <string name="label_deskripsi">Deskripsi</string>
+    <string name="label_penjual">Penjual</string>
+    <string name="status_tersedia">Tersedia</string>
+    <string name="status_terjual">Terjual</string>
+    <string name="btn_beli_sekarang">Beli Sekarang</string>
+
 </resources>
