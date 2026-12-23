@@ -1,2 +1,97 @@
 package com.example.streetvibe.repositori
 
+import com.example.streetvibe.apiservice.StreetVibeApiService
+import com.example.streetvibe.modeldata.AuthResponse
+import com.example.streetvibe.modeldata.LoginRequest
+import com.example.streetvibe.modeldata.MessageResponse
+import com.example.streetvibe.modeldata.RegisterRequest
+import com.example.streetvibe.modeldata.RegisterResponse
+import com.example.streetvibe.modeldata.UserData
+import kotlinx.serialization.json.Json
+import retrofit2.HttpException
+import java.io.IOException
+
+interface AuthRepository {
+    suspend fun register(request: RegisterRequest): Result<RegisterResponse>
+    suspend fun login(request: LoginRequest): Result<AuthResponse>
+    suspend fun getProfile(): Result<UserData>
+    suspend fun logout(): Result<Unit>
+    fun getSavedUser(): UserData?
+    fun isLoggedIn(): Boolean
+    fun clearLocalSession()
+}
+
+class NetworkAuthRepository(
+    private val apiService: StreetVibeApiService,
+    private val fileStorageHelper: FileStorageHelper,
+    private val json: Json
+) : AuthRepository {
+
+    override suspend fun register(request: RegisterRequest): Result<RegisterResponse> {
+        return try {
+            Result.success(apiService.register(request))
+        } catch (e: HttpException) {
+            Result.failure(Exception(parseHttpError(e, "Registrasi gagal")))
+        } catch (e: IOException) {
+            Result.failure(Exception("Gagal terhubung ke server API"))
+        } catch (e: Exception) {
+            Result.failure(Exception(e.message ?: "Terjadi kesalahan"))
+        }
+    }
+
+    override suspend fun login(request: LoginRequest): Result<AuthResponse> {
+        return try {
+            val response = apiService.login(request)
+            fileStorageHelper.saveSession(
+                accessToken = response.accessToken,
+                refreshToken = response.refreshToken,
+                user = response.user
+            )
+            Result.success(response)
+        } catch (e: HttpException) {
+            Result.failure(Exception(parseHttpError(e, "Email atau kata sandi salah")))
+        } catch (e: IOException) {
+            Result.failure(Exception("Gagal terhubung ke server API"))
+        } catch (e: Exception) {
+            Result.failure(Exception(e.message ?: "Terjadi kesalahan"))
+        }
+    }
+
+    override suspend fun getProfile(): Result<UserData> {
+        return try {
+            Result.success(apiService.getProfile())
+        } catch (e: HttpException) {
+            Result.failure(Exception(parseHttpError(e, "Gagal memuat profil")))
+        } catch (e: IOException) {
+            Result.failure(Exception("Gagal terhubung ke server API"))
+        } catch (e: Exception) {
+            Result.failure(Exception(e.message ?: "Terjadi kesalahan"))
+        }
+    }
+
+    override suspend fun logout(): Result<Unit> {
+        return try {
+            apiService.logout()
+            fileStorageHelper.clearSession()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            fileStorageHelper.clearSession()
+            Result.success(Unit)
+        }
+    }
+
+    override fun getSavedUser(): UserData? = fileStorageHelper.getUser()
+
+    override fun isLoggedIn(): Boolean = fileStorageHelper.isLoggedIn()
+
+    override fun clearLocalSession() = fileStorageHelper.clearSession()
+
+    private fun parseHttpError(e: HttpException, fallback: String): String {
+        return try {
+            val raw = e.response()?.errorBody()?.string() ?: return fallback
+            json.decodeFromString<MessageResponse>(raw).message
+        } catch (_: Exception) {
+            fallback
+        }
+    }
+}
