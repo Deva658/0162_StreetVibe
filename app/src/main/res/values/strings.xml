@@ -1,4 +1,22 @@
 <resources>
     <string name="app_name">StreetVibe</string>
     <string name="tagline">Preloved Apparel &amp; Streetwear</string>
+
+    <!-- Autentikasi -->
+    <string name="title_login">Masuk Akun</string>
+    <string name="title_register">Daftar Akun Baru</string>
+    <string name="btn_login">Masuk</string>
+    <string name="btn_register">Daftar</string>
+    <string name="btn_logout">Keluar</string>
+    <string name="label_nama">Nama Lengkap</string>
+    <string name="label_email">Email</string>
+    <string name="label_password">Kata Sandi</string>
+    <string name="label_no_hp">Nomor HP</string>
+    <string name="label_alamat">Alamat Pengiriman</string>
+    <string name="label_role">Daftar Sebagai</string>
+    <string name="role_buyer">Pembeli (Buyer)</string>
+    <string name="role_seller">Penjual (Seller)</string>
+    <string name="hint_password_min">Minimal 8 karakter</string>
+    <string name="prompt_to_register">Belum punya akun? Daftar</string>
+    <string name="prompt_to_login">Sudah punya akun? Masuk</string>
 </resources>
