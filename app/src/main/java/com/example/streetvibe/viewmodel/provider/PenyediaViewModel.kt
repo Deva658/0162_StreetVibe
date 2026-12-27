@@ -9,6 +9,7 @@ import com.example.streetvibe.StreetVibeApp
 import com.example.streetvibe.viewmodel.AuthViewModel
 import com.example.streetvibe.viewmodel.DetailProdukViewModel
 import com.example.streetvibe.viewmodel.HomeViewModel
+import com.example.streetvibe.viewmodel.ProfileViewModel
 
 object PenyediaViewModel {
     val Factory = viewModelFactory {
@@ -29,6 +30,11 @@ object PenyediaViewModel {
                 savedStateHandle = this.createSavedStateHandle(),
                 productRepository = streetVibeApp().container.productRepository,
                 baseUrl = streetVibeApp().container.baseUrl
+            )
+        }
+        initializer {
+            ProfileViewModel(
+                authRepository = streetVibeApp().container.authRepository
             )
         }
     }
