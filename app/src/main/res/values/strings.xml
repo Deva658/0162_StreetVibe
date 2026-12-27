@@ -53,4 +53,25 @@
     <string name="err_email_invalid">Format email tidak valid</string>
     <string name="err_password_short">Kata sandi minimal 8 karakter</string>
     <string name="err_network">Gagal terhubung ke server API</string>
+
+    <!-- Validasi Lanjutan & Dialog Konfirmasi -->
+    <string name="label_konfirmasi_password">Konfirmasi Kata Sandi</string>
+    <string name="err_nama_short">Nama lengkap minimal 3 karakter</string>
+    <string name="err_no_hp_invalid">Nomor HP hanya angka (10–15 digit)</string>
+    <string name="err_password_mismatch">Konfirmasi kata sandi tidak cocok</string>
+    <string name="dialog_logout_title">Konfirmasi Keluar</string>
+    <string name="dialog_logout_msg">Yakin ingin keluar dari akun StreetVibe?</string>
+    <string name="dialog_hapus_produk_title">Hapus Produk</string>
+    <string name="dialog_hapus_produk_msg">Produk ini akan dihapus dari etalase. Lanjutkan?</string>
+    <string name="dialog_batal_pesanan_title">Batalkan Pesanan</string>
+    <string name="dialog_batal_pesanan_msg">Pesanan akan dibatalkan dan produk kembali tersedia. Lanjutkan?</string>
+    <string name="dialog_selesai_title">Selesaikan Pesanan</string>
+    <string name="dialog_selesai_msg">Pastikan barang sudah diterima dengan baik. Konfirmasi pesanan selesai?</string>
+    <string name="btn_ya">Ya</string>
+    <string name="btn_batal">Batal</string>
+    <string name="btn_simpan">Simpan</string>
+    <string name="btn_hapus">Hapus</string>
+    <string name="btn_edit">Ubah</string>
+    <string name="btn_reset">Reset</string>
+    <string name="btn_terapkan">Terapkan</string>
 </resources>
