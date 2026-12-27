@@ -36,6 +36,7 @@ object PenyediaViewModel {
             DetailProdukViewModel(
                 savedStateHandle = this.createSavedStateHandle(),
                 productRepository = streetVibeApp().container.productRepository,
+                authRepository = streetVibeApp().container.authRepository,
                 baseUrl = streetVibeApp().container.baseUrl
             )
         }
