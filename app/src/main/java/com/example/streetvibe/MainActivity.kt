@@ -10,7 +10,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.ui.Modifier
 import com.example.streetvibe.ui.theme.StreetvibeTheme
 import com.example.streetvibe.uicontroller.StreetVibeNavApp
-import com.example.streetvibe.uicontroller.route.DestinasiHome
 import com.example.streetvibe.uicontroller.route.DestinasiLogin
 
 class MainActivity : ComponentActivity() {
@@ -19,17 +18,15 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         val app = application as StreetVibeApp
-        val startDestination = if (app.container.authRepository.isLoggedIn()) {
-            DestinasiHome.route
-        } else {
-            DestinasiLogin.route
+        if (savedInstanceState == null) {
+            app.container.fileStorageHelper.clearSession()
         }
 
         setContent {
             StreetvibeTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     StreetVibeNavApp(
-                        startDestination = startDestination,
+                        startDestination = DestinasiLogin.route,
                         modifier = Modifier.padding(innerPadding)
                     )
                 }
