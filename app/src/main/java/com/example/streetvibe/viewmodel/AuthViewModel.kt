@@ -72,8 +72,14 @@ class AuthViewModel(
     // ==================== Update Field Register ====================
 
     fun onRegisterNamaChange(value: String) {
+        val trimmed = value.trim()
+        val liveErr = if (trimmed.isNotEmpty() && !VALID_NAME_REGEX.matches(trimmed)) {
+            R.string.err_nama_invalid
+        } else {
+            null
+        }
         uiState = uiState.copy(
-            registerForm = uiState.registerForm.copy(nama = value, namaErrorRes = null),
+            registerForm = uiState.registerForm.copy(nama = value, namaErrorRes = liveErr),
             errorMessage = null
         )
     }
@@ -200,6 +206,7 @@ class AuthViewModel(
 
         val namaErr = when {
             namaTrimmed.isEmpty() -> R.string.err_nama_required
+            !VALID_NAME_REGEX.matches(namaTrimmed) -> R.string.err_nama_invalid
             namaTrimmed.length < MIN_NAME_LENGTH -> R.string.err_nama_short
             else -> null
         }
@@ -269,6 +276,7 @@ class AuthViewModel(
 
     companion object {
         private val EMAIL_REGEX = Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
+        private val VALID_NAME_REGEX = Regex("^[\\p{L}][\\p{L}\\s.'-]*$")
         private const val MIN_NAME_LENGTH = 3
         private const val MIN_PASSWORD_LENGTH = 8
         private const val MIN_PHONE_DIGITS = 10
