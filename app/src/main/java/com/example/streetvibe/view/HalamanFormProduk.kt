@@ -4,7 +4,6 @@ import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -96,7 +95,7 @@ fun HalamanFormProduk(
     val spaceMed = dimensionResource(R.dimen.spacing_medium)
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
+        contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
             when (val result = copyUriToValidatedTempFile(context, uri)) {
@@ -230,7 +229,7 @@ fun HalamanFormProduk(
                         OutlinedButton(
                             onClick = {
                                 photoPickerLauncher.launch(
-                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                    arrayOf("image/jpeg", "image/png", "image/webp")
                                 )
                             },
                             modifier = Modifier.weight(1f)
