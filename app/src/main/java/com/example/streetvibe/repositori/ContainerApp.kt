@@ -17,6 +17,7 @@ interface ContainerApp {
     val fileStorageHelper: FileStorageHelper
     val authRepository: AuthRepository
     val productRepository: ProductRepository
+    val transactionRepository: TransactionRepository
 }
 
 class DefaultContainerApp(context: Context) : ContainerApp {
@@ -48,7 +49,8 @@ class DefaultContainerApp(context: Context) : ContainerApp {
     private val okHttpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(20, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS)
             .addInterceptor(AuthInterceptor(fileStorageHelper))
             .authenticator(
                 TokenAuthenticator(
@@ -85,6 +87,14 @@ class DefaultContainerApp(context: Context) : ContainerApp {
     override val productRepository: ProductRepository by lazy {
         NetworkProductRepository(
             apiService = apiService,
+            json = json
+        )
+    }
+
+    override val transactionRepository: TransactionRepository by lazy {
+        NetworkTransactionRepository(
+            apiService = apiService,
+            fileStorageHelper = fileStorageHelper,
             json = json
         )
     }
