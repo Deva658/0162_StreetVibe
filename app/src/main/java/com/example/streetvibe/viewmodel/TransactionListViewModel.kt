@@ -29,6 +29,9 @@ data class TransactionListUiState(
                 val s = tx.statusTransaksi.lowercase()
                 s.contains("menunggu") || s.contains("pending")
             }
+            TransactionListViewModel.STATUS_DIPROSES -> allTransactions.filter { tx ->
+                tx.statusTransaksi.lowercase().contains("diproses")
+            }
             else -> allTransactions.filter {
                 it.statusTransaksi.equals(filter, ignoreCase = true)
             }
@@ -113,6 +116,7 @@ class TransactionListViewModel(
 
     companion object {
         const val STATUS_MENUNGGU = "Menunggu"
+        const val STATUS_DIPROSES = "Diproses"
         val STATUS_FILTERS = listOf(
             "Menunggu",
             "Diproses",
