@@ -1,5 +1,6 @@
 package com.example.streetvibe.uicontroller
 
+import android.net.Uri
 import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -14,7 +15,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.streetvibe.uicontroller.route.DestinasiCheckout
 import com.example.streetvibe.uicontroller.route.DestinasiDetailProduk
+import com.example.streetvibe.uicontroller.route.DestinasiDetailTransaksi
+import com.example.streetvibe.uicontroller.route.DestinasiEReceipt
 import com.example.streetvibe.uicontroller.route.DestinasiEtalaseSeller
 import com.example.streetvibe.uicontroller.route.DestinasiFormProduk
 import com.example.streetvibe.uicontroller.route.DestinasiHome
@@ -22,7 +26,11 @@ import com.example.streetvibe.uicontroller.route.DestinasiKelolaKategori
 import com.example.streetvibe.uicontroller.route.DestinasiLogin
 import com.example.streetvibe.uicontroller.route.DestinasiProfil
 import com.example.streetvibe.uicontroller.route.DestinasiRegister
+import com.example.streetvibe.uicontroller.route.DestinasiRiwayatTransaksi
+import com.example.streetvibe.view.HalamanCheckout
 import com.example.streetvibe.view.HalamanDetailProduk
+import com.example.streetvibe.view.HalamanDetailTransaksi
+import com.example.streetvibe.view.HalamanEReceipt
 import com.example.streetvibe.view.HalamanEtalaseSeller
 import com.example.streetvibe.view.HalamanFormProduk
 import com.example.streetvibe.view.HalamanHome
@@ -30,12 +38,17 @@ import com.example.streetvibe.view.HalamanKelolaKategori
 import com.example.streetvibe.view.HalamanLogin
 import com.example.streetvibe.view.HalamanProfil
 import com.example.streetvibe.view.HalamanRegister
+import com.example.streetvibe.view.HalamanRiwayatTransaksi
 import com.example.streetvibe.viewmodel.AuthViewModel
 import com.example.streetvibe.viewmodel.CategoryViewModel
+import com.example.streetvibe.viewmodel.CheckoutViewModel
+import com.example.streetvibe.viewmodel.DetailTransaksiViewModel
+import com.example.streetvibe.viewmodel.EReceiptViewModel
 import com.example.streetvibe.viewmodel.FormProdukViewModel
 import com.example.streetvibe.viewmodel.HomeViewModel
 import com.example.streetvibe.viewmodel.ProfileViewModel
 import com.example.streetvibe.viewmodel.SellerProductsViewModel
+import com.example.streetvibe.viewmodel.TransactionListViewModel
 import com.example.streetvibe.viewmodel.provider.PenyediaViewModel
 
 @Composable
@@ -131,6 +144,8 @@ fun HostNavigasi(
                 onNavigateToSeller = {
                     navController.navigate(DestinasiEtalaseSeller.route)
                 }
+                // Hubungkan juga ikon "Pesanan Saya" di HalamanHome.kt, contoh:
+                // onNavigateToTransactions = { navController.navigate(DestinasiRiwayatTransaksi.route) }
             )
         }
 
@@ -249,12 +264,137 @@ fun HostNavigasi(
                 onNavigateBack = {
                     navController.popBackStack()
                 },
-                onBeliClick = {
-                    Toast.makeText(
-                        context,
-                        "Fitur Checkout dikerjakan pada Tahap 5",
-                        Toast.LENGTH_SHORT
-                    ).show()
+                onBeliClick = { product ->
+                    navController.navigate("${DestinasiCheckout.route}/${product.idProduk}")
+                }
+            )
+        }
+
+        composable(
+            route = DestinasiCheckout.routeWithArgs,
+            arguments = listOf(
+                navArgument(DestinasiCheckout.itemIdArg) {
+                    type = NavType.IntType
+                }
+            )
+        ) {
+            val checkoutViewModel: CheckoutViewModel = viewModel(factory = PenyediaViewModel.Factory)
+            HalamanCheckout(
+                viewModel = checkoutViewModel,
+                onNavigateBack = {
+                    navController.popBackStack()
+                },
+                onOrderSuccess = { idTransaksi, message ->
+                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                    runCatching {
+                        navController.getBackStackEntry(DestinasiHome.route)
+                            .savedStateHandle["profile_updated"] = true
+                    }
+                    runCatching {
+                        navController.getBackStackEntry(DestinasiEtalaseSeller.route)
+                            .savedStateHandle["seller_products_updated"] = true
+                    }
+                    runCatching {
+                        navController.getBackStackEntry(DestinasiRiwayatTransaksi.route)
+                            .savedStateHandle["transactions_updated"] = true
+                    }
+                    navController.navigate("${DestinasiDetailTransaksi.route}/$idTransaksi") {
+                        popUpTo(DestinasiCheckout.routeWithArgs) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                }
+            )
+        }
+
+        composable(DestinasiRiwayatTransaksi.route) { backStackEntry ->
+            val txViewModel: TransactionListViewModel = viewModel(factory = PenyediaViewModel.Factory)
+            val txUpdated by backStackEntry.savedStateHandle
+                .getStateFlow("transactions_updated", false)
+                .collectAsState()
+
+            LaunchedEffect(txUpdated) {
+                if (txUpdated) {
+                    txViewModel.refreshAll()
+                    backStackEntry.savedStateHandle["transactions_updated"] = false
+                }
+            }
+
+            HalamanRiwayatTransaksi(
+                viewModel = txViewModel,
+                onNavigateBack = {
+                    navController.popBackStack()
+                },
+                onTransactionClick = { idTransaksi ->
+                    navController.navigate("${DestinasiDetailTransaksi.route}/$idTransaksi")
+                },
+                onOpenReceipt = { kodeStruk ->
+                    navController.navigate("${DestinasiEReceipt.route}/${Uri.encode(kodeStruk)}")
+                }
+            )
+        }
+
+        composable(
+            route = DestinasiDetailTransaksi.routeWithArgs,
+            arguments = listOf(
+                navArgument(DestinasiDetailTransaksi.itemIdArg) {
+                    type = NavType.IntType
+                }
+            )
+        ) {
+            val detailTxViewModel: DetailTransaksiViewModel = viewModel(factory = PenyediaViewModel.Factory)
+            HalamanDetailTransaksi(
+                viewModel = detailTxViewModel,
+                onNavigateBack = {
+                    navController.popBackStack()
+                },
+                onOpenReceipt = { kodeStruk ->
+                    navController.navigate("${DestinasiEReceipt.route}/${Uri.encode(kodeStruk)}")
+                },
+                onStatusChanged = { newStatus ->
+                    runCatching {
+                        navController.getBackStackEntry(DestinasiRiwayatTransaksi.route)
+                            .savedStateHandle["transactions_updated"] = true
+                    }
+                    if (newStatus.equals("Dibatalkan", ignoreCase = true)) {
+                        runCatching {
+                            navController.getBackStackEntry(DestinasiHome.route)
+                                .savedStateHandle["profile_updated"] = true
+                        }
+                        runCatching {
+                            navController.getBackStackEntry(DestinasiEtalaseSeller.route)
+                                .savedStateHandle["seller_products_updated"] = true
+                        }
+                    }
+                },
+                onReceiptSaved = {
+                    runCatching {
+                        navController.getBackStackEntry(DestinasiRiwayatTransaksi.route)
+                            .savedStateHandle["transactions_updated"] = true
+                    }
+                }
+            )
+        }
+
+        composable(
+            route = DestinasiEReceipt.routeWithArgs,
+            arguments = listOf(
+                navArgument(DestinasiEReceipt.kodeStrukArg) {
+                    type = NavType.StringType
+                }
+            )
+        ) {
+            val receiptViewModel: EReceiptViewModel = viewModel(factory = PenyediaViewModel.Factory)
+            HalamanEReceipt(
+                viewModel = receiptViewModel,
+                onNavigateBack = {
+                    navController.popBackStack()
+                },
+                onReceiptDeleted = {
+                    runCatching {
+                        navController.getBackStackEntry(DestinasiRiwayatTransaksi.route)
+                            .savedStateHandle["transactions_updated"] = true
+                    }
+                    navController.popBackStack()
                 }
             )
         }
