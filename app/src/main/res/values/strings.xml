@@ -150,4 +150,12 @@
     <string name="cd_toggle_password">Tampilkan atau sembunyikan kata sandi</string>
     <string name="cd_clear_search">Hapus pencarian</string>
     <string name="cd_logout">Keluar akun</string>
+
+    <!-- Etalase Seller, Upload Foto & Kategori -->
+    <string name="title_tambah_kategori">Tambah Kategori</string>
+    <string name="title_edit_kategori">Ubah Kategori</string>
+    <string name="dialog_hapus_kategori_title">Hapus Kategori</string>
+    <string name="dialog_hapus_kategori_msg">Kategori yang masih dipakai oleh produk tidak dapat dihapus oleh server. Lanjutkan?</string>
+    <string name="empty_categories">Belum ada data kategori.</string>
+    <string name="btn_hapus_foto">Batalkan Foto</string>
 </resources>
