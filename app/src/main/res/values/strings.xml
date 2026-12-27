@@ -80,4 +80,14 @@
     <string name="label_harga_min">Harga Minimum</string>
     <string name="label_harga_max">Harga Maksimum</string>
     <string name="btn_filter">Filter</string>
+
+    <!-- Profil & Mode Seller -->
+    <string name="title_profil">Profil Saya</string>
+    <string name="btn_simpan_profil">Simpan Profil</string>
+    <string name="btn_aktifkan_seller">Aktifkan Mode Penjual (Seller)</string>
+    <string name="dialog_seller_title">Aktifkan Mode Penjual</string>
+    <string name="dialog_seller_msg">Akunmu akan beralih menjadi Seller agar dapat mengelola etalase dan kategori produk. Lanjutkan?</string>
+    <string name="info_seller_aktif">Akun Penjual Aktif</string>
+    <string name="info_buyer_note">Ingin menjual pakaian preloved? Aktifkan mode Seller di bawah ini.</string>
+    
 </resources>
