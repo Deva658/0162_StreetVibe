@@ -154,7 +154,7 @@ fun HalamanDetailTransaksi(
                 val tx = detail.transaction
                 val statusLower = tx.statusTransaksi.lowercase()
                 val isPending = statusLower.contains("menunggu") || statusLower.contains("pending")
-                val isDiproses = statusLower == "diproses"
+                val isDiproses = statusLower.contains("diproses")
                 val isDikirim = statusLower == "dikirim"
                 val showSellerProcess = uiState.isSellerOfOrder && isPending
                 val showSellerShip = uiState.isSellerOfOrder && isDiproses
