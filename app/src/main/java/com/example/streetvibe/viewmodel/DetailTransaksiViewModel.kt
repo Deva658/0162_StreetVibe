@@ -124,8 +124,13 @@ class DetailTransaksiViewModel(
 
     fun shipOrder(onStatusChanged: (String) -> Unit) {
         val resiTrimmed = uiState.resiInput.trim()
-        if (resiTrimmed.isEmpty()) {
-            uiState = uiState.copy(resiErrorRes = R.string.err_resi_required)
+        val resiErr = when {
+            resiTrimmed.isEmpty() -> R.string.err_resi_required
+            !RESI_REGEX.matches(resiTrimmed) -> R.string.err_resi_invalid
+            else -> null
+        }
+        if (resiErr != null) {
+            uiState = uiState.copy(resiErrorRes = resiErr)
             return
         }
         updateStatus(status = "Dikirim", resi = resiTrimmed, onStatusChanged = onStatusChanged)
@@ -218,5 +223,9 @@ class DetailTransaksiViewModel(
             .onFailure { err ->
                 uiState = uiState.copy(snackbarMessage = err.message)
             }
+    }
+
+    companion object {
+        private val RESI_REGEX = Regex("^[A-Za-z0-9-]{6,30}$")
     }
 }
