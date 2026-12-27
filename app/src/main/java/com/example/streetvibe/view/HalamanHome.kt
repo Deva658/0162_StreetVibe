@@ -742,6 +742,18 @@ private fun ProductGridCard(
             Spacer(modifier = Modifier.height(10.dp))
 
             Column(modifier = Modifier.padding(horizontal = 2.dp, vertical = 2.dp)) {
+                val kategoriLabel = product.namaKategori
+                if (!kategoriLabel.isNullOrBlank()) {
+                    Text(
+                        text = kategoriLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = AcidLime,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                }
                 Text(
                     text = product.namaProduk,
                     style = MaterialTheme.typography.titleSmall,
