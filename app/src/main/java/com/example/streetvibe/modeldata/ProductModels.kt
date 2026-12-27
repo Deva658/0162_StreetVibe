@@ -39,3 +39,21 @@ data class ProductData(
         }
     }
 }
+
+@Serializable
+data class CategoryRequest(
+    @SerialName("nama_kategori") val namaKategori: String,
+    val deskripsi: String? = null
+)
+
+@Serializable
+data class CategoryResponse(
+    val message: String,
+    val category: CategoryData
+)
+
+@Serializable
+data class ProductMutationResponse(
+    val message: String,
+    val product: ProductData
+)
