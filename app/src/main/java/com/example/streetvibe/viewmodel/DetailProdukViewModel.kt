@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.streetvibe.modeldata.ProductData
+import com.example.streetvibe.repositori.AuthRepository
 import com.example.streetvibe.repositori.ProductRepository
 import com.example.streetvibe.uicontroller.route.DestinasiDetailProduk
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,6 +16,7 @@ import kotlinx.coroutines.launch
 data class DetailProdukUiState(
     val isLoading: Boolean = false,
     val product: ProductData? = null,
+    val isOwnProduct: Boolean = false,
     val baseUrl: String = "",
     val errorMessage: String? = null
 )
@@ -22,6 +24,7 @@ data class DetailProdukUiState(
 class DetailProdukViewModel(
     savedStateHandle: SavedStateHandle,
     private val productRepository: ProductRepository,
+    private val authRepository: AuthRepository,
     private val baseUrl: String
 ) : ViewModel() {
 
@@ -45,10 +48,13 @@ class DetailProdukViewModel(
             val result = productRepository.getProductById(idProduk)
             result.fold(
                 onSuccess = { product ->
+                    val currentUserId = authRepository.getSavedUser()?.idUser
+                    val isOwn = currentUserId != null && product.idSeller == currentUserId
                     _uiState.update {
                         it.copy(
                             isLoading = false,
                             product = product,
+                            isOwnProduct = isOwn,
                             errorMessage = null
                         )
                     }
@@ -57,6 +63,7 @@ class DetailProdukViewModel(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
+                            isOwnProduct = false,
                             errorMessage = error.message ?: "Gagal memuat detail produk"
                         )
                     }
