@@ -74,4 +74,10 @@
     <string name="btn_edit">Ubah</string>
     <string name="btn_reset">Reset</string>
     <string name="btn_terapkan">Terapkan</string>
+
+    <!-- Search & Multi-Filter -->
+    <string name="title_filter">Filter Produk</string>
+    <string name="label_harga_min">Harga Minimum</string>
+    <string name="label_harga_max">Harga Maksimum</string>
+    <string name="btn_filter">Filter</string>
 </resources>
