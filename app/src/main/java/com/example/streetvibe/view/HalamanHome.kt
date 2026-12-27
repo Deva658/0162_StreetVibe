@@ -1,5 +1,6 @@
 package com.example.streetvibe.view
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,12 +16,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -28,22 +32,23 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
@@ -51,15 +56,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
@@ -68,9 +77,20 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.streetvibe.R
 import com.example.streetvibe.modeldata.ProductData
+import com.example.streetvibe.ui.theme.AcidLime
+import com.example.streetvibe.ui.theme.EmeraldBg
+import com.example.streetvibe.ui.theme.EmeraldText
+import com.example.streetvibe.ui.theme.GraphiteElevated
+import com.example.streetvibe.ui.theme.GraphiteSurface
+import com.example.streetvibe.ui.theme.HairlineBorder
+import com.example.streetvibe.ui.theme.MutedGray
+import com.example.streetvibe.ui.theme.ObsidianBg
+import com.example.streetvibe.ui.theme.OnAcidLime
+import com.example.streetvibe.ui.theme.PureWhite
 import com.example.streetvibe.viewmodel.HomeViewModel
 import java.text.NumberFormat
 import java.util.Locale
@@ -93,135 +113,198 @@ fun HalamanHome(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.app_name),
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                actions = {
-                    if (onNavigateToSeller != null && uiState.user?.role == "seller") {
-                        IconButton(onClick = onNavigateToSeller) {
-                            Icon(
-                                imageVector = Icons.Default.Storefront,
-                                contentDescription = stringResource(R.string.title_etalase_seller)
-                            )
-                        }
-                    }
-                    if (onNavigateToTransactions != null) {
-                        IconButton(onClick = onNavigateToTransactions) {
-                            Icon(
-                                imageVector = Icons.Default.ReceiptLong,
-                                contentDescription = stringResource(R.string.title_riwayat_transaksi)
-                            )
-                        }
-                    }
-                    if (onNavigateToProfile != null) {
-                        IconButton(onClick = onNavigateToProfile) {
-                            Icon(
-                                imageVector = Icons.Default.Person,
-                                contentDescription = stringResource(R.string.title_profil)
-                            )
-                        }
-                    }
-                    IconButton(onClick = viewModel::requestLogout) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.Logout,
-                            contentDescription = stringResource(R.string.cd_logout)
-                        )
-                    }
-                }
-            )
-        }
+        containerColor = ObsidianBg
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            // Baris Search + Tombol Filter
+            // Header StreetVibe Archive
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = padMed, vertical = spaceSmall),
+                    .padding(horizontal = padMed, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(spaceSmall)
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = stringResource(R.string.app_name),
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = PureWhite,
+                            letterSpacing = (-0.5).sp
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .offsetY(-4.dp)
+                                .clip(CircleShape)
+                                .background(AcidLime)
+                        )
+                    }
+                    Text(
+                        text = "PRELOVED ARCHIVE",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MutedGray,
+                        letterSpacing = 1.5.sp,
+                        fontSize = 10.sp
+                    )
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (onNavigateToSeller != null && uiState.user?.role == "seller") {
+                        CircleHeaderIcon(
+                            icon = Icons.Default.Storefront,
+                            contentDescription = stringResource(R.string.title_etalase_seller),
+                            onClick = onNavigateToSeller,
+                            tint = AcidLime
+                        )
+                    }
+                    if (onNavigateToTransactions != null) {
+                        CircleHeaderIcon(
+                            icon = Icons.Default.ReceiptLong,
+                            contentDescription = stringResource(R.string.title_riwayat_transaksi),
+                            onClick = onNavigateToTransactions
+                        )
+                    }
+                    if (onNavigateToProfile != null) {
+                        CircleHeaderIcon(
+                            icon = Icons.Default.Person,
+                            contentDescription = stringResource(R.string.title_profil),
+                            onClick = onNavigateToProfile
+                        )
+                    }
+                    CircleHeaderIcon(
+                        icon = Icons.AutoMirrored.Filled.Logout,
+                        contentDescription = stringResource(R.string.cd_logout),
+                        onClick = viewModel::requestLogout
+                    )
+                }
+            }
+
+            // Baris Search + Tombol Filter Acid-Lime
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = padMed),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 OutlinedTextField(
                     value = uiState.searchQuery,
                     onValueChange = viewModel::onSearchQueryChange,
-                    placeholder = { Text(stringResource(R.string.hint_search_produk)) },
+                    placeholder = {
+                        Text(
+                            text = stringResource(R.string.hint_search_produk),
+                            color = MutedGray,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    },
                     leadingIcon = {
-                        Icon(imageVector = Icons.Default.Search, contentDescription = null)
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = null,
+                            tint = MutedGray
+                        )
                     },
                     trailingIcon = {
                         if (uiState.searchQuery.isNotEmpty()) {
                             IconButton(onClick = viewModel::onClearSearch) {
                                 Icon(
                                     imageVector = Icons.Default.Close,
-                                    contentDescription = stringResource(R.string.cd_clear_search)
+                                    contentDescription = stringResource(R.string.cd_clear_search),
+                                    tint = MutedGray
                                 )
                             }
                         }
                     },
                     singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = GraphiteSurface,
+                        unfocusedContainerColor = GraphiteSurface,
+                        focusedBorderColor = AcidLime,
+                        unfocusedBorderColor = HairlineBorder,
+                        focusedTextColor = PureWhite,
+                        unfocusedTextColor = PureWhite,
+                        cursorColor = AcidLime
+                    ),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { viewModel.onSearchSubmit() }),
                     modifier = Modifier.weight(1f)
                 )
 
-                FilledTonalIconButton(
+                Surface(
                     onClick = viewModel::openFilterSheet,
-                    modifier = Modifier.size(dimensionResource(R.dimen.icon_size_large))
+                    shape = RoundedCornerShape(14.dp),
+                    color = AcidLime,
+                    modifier = Modifier.size(54.dp)
                 ) {
-                    val count = uiState.appliedFilter.activeCount
-                    if (count > 0) {
-                        BadgedBox(
-                            badge = { Badge { Text(count.toString()) } }
-                        ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        val count = uiState.appliedFilter.activeCount
+                        if (count > 0) {
+                            BadgedBox(
+                                badge = {
+                                    Badge(
+                                        containerColor = ObsidianBg,
+                                        contentColor = AcidLime
+                                    ) {
+                                        Text(count.toString())
+                                    }
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Tune,
+                                    contentDescription = stringResource(R.string.btn_filter),
+                                    tint = OnAcidLime
+                                )
+                            }
+                        } else {
                             Icon(
-                                imageVector = Icons.Default.FilterList,
-                                contentDescription = stringResource(R.string.btn_filter)
+                                imageVector = Icons.Default.Tune,
+                                contentDescription = stringResource(R.string.btn_filter),
+                                tint = OnAcidLime
                             )
                         }
-                    } else {
-                        Icon(
-                            imageVector = Icons.Default.FilterList,
-                            contentDescription = stringResource(R.string.btn_filter)
-                        )
                     }
                 }
             }
 
-            // Chip 7 Kategori SRS
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Chip Kategori Kapsul
             LazyRow(
                 contentPadding = PaddingValues(horizontal = padMed),
-                horizontalArrangement = Arrangement.spacedBy(spaceSmall)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 item {
-                    FilterChip(
+                    CategoryPillChip(
+                        label = stringResource(R.string.chip_semua),
                         selected = uiState.selectedCategoryId == null,
-                        onClick = { viewModel.onSelectCategory(null) },
-                        label = { Text(stringResource(R.string.chip_semua)) }
+                        onClick = { viewModel.onSelectCategory(null) }
                     )
                 }
                 items(uiState.categories, key = { it.idKategori }) { category ->
-                    FilterChip(
+                    CategoryPillChip(
+                        label = category.namaKategori,
                         selected = uiState.selectedCategoryId == category.idKategori,
-                        onClick = { viewModel.onSelectCategory(category.idKategori) },
-                        label = { Text(category.namaKategori) }
+                        onClick = { viewModel.onSelectCategory(category.idKategori) }
                     )
                 }
             }
 
-            // Ringkasan Filter Aktif (bisa dihapus satu per satu)
+            // Ringkasan Filter Aktif
             if (uiState.appliedFilter.activeCount > 0) {
                 FlowRow(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = padMed, vertical = spaceSmall / 2),
+                        .padding(horizontal = padMed, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(spaceSmall)
                 ) {
                     uiState.appliedFilter.ukuran?.takeIf { it.isNotBlank() }?.let { ukuran ->
@@ -259,13 +342,13 @@ fun HalamanHome(
                 }
             }
 
-            Spacer(modifier = Modifier.height(spaceSmall))
+            Spacer(modifier = Modifier.height(6.dp))
 
             // Area Konten Produk
             when {
                 uiState.isLoading -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
+                        CircularProgressIndicator(color = AcidLime)
                     }
                 }
 
@@ -283,8 +366,14 @@ fun HalamanHome(
                             style = MaterialTheme.typography.bodyMedium
                         )
                         Spacer(modifier = Modifier.height(spaceMed))
-                        Button(onClick = viewModel::loadProducts) {
-                            Text(stringResource(R.string.btn_coba_lagi))
+                        Button(
+                            onClick = viewModel::loadProducts,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = AcidLime,
+                                contentColor = OnAcidLime
+                            )
+                        ) {
+                            Text(stringResource(R.string.btn_coba_lagi), fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -300,7 +389,7 @@ fun HalamanHome(
                         Text(
                             text = stringResource(R.string.empty_products),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MutedGray
                         )
                         if (uiState.appliedFilter.activeCount > 0 || uiState.searchQuery.isNotBlank()) {
                             Spacer(modifier = Modifier.height(spaceSmall))
@@ -310,7 +399,7 @@ fun HalamanHome(
                                     viewModel.resetFilters()
                                 }
                             ) {
-                                Text(stringResource(R.string.btn_reset))
+                                Text(stringResource(R.string.btn_reset), color = AcidLime)
                             }
                         }
                     }
@@ -319,11 +408,27 @@ fun HalamanHome(
                 else -> {
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(2),
-                        contentPadding = PaddingValues(padMed),
-                        verticalArrangement = Arrangement.spacedBy(spaceMed),
-                        horizontalArrangement = Arrangement.spacedBy(spaceMed),
+                        contentPadding = PaddingValues(
+                            start = padMed,
+                            end = padMed,
+                            top = 10.dp,
+                            bottom = 24.dp
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier.fillMaxSize()
                     ) {
+                        // Judul Section
+                        item(span = { GridItemSpan(2) }) {
+                            Text(
+                                text = "Katalog Terbaru",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = PureWhite,
+                                modifier = Modifier.padding(top = 6.dp, bottom = 2.dp)
+                            )
+                        }
+
                         items(uiState.products, key = { it.idProduk }) { product ->
                             ProductGridCard(
                                 product = product,
@@ -342,7 +447,9 @@ fun HalamanHome(
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ModalBottomSheet(
             onDismissRequest = viewModel::dismissFilterSheet,
-            sheetState = sheetState
+            sheetState = sheetState,
+            containerColor = GraphiteSurface,
+            contentColor = PureWhite
         ) {
             Column(
                 modifier = Modifier
@@ -354,14 +461,15 @@ fun HalamanHome(
                 Text(
                     text = stringResource(R.string.title_filter),
                     style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    color = PureWhite
                 )
                 Spacer(modifier = Modifier.height(spaceMed))
 
-                // Kondisi (sesuai enum backend)
                 Text(
                     text = stringResource(R.string.label_kondisi),
-                    style = MaterialTheme.typography.labelLarge
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MutedGray
                 )
                 Spacer(modifier = Modifier.height(spaceSmall))
                 FlowRow(
@@ -372,17 +480,23 @@ fun HalamanHome(
                         FilterChip(
                             selected = uiState.draftFilter.kondisi == opsi,
                             onClick = { viewModel.onDraftKondisiChange(opsi) },
-                            label = { Text(opsi) }
+                            label = { Text(opsi) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = AcidLime,
+                                selectedLabelColor = OnAcidLime,
+                                containerColor = GraphiteElevated,
+                                labelColor = PureWhite
+                            )
                         )
                     }
                 }
 
                 Spacer(modifier = Modifier.height(spaceMed))
 
-                // Ukuran (pilihan cepat + input kustom)
                 Text(
                     text = stringResource(R.string.label_ukuran),
-                    style = MaterialTheme.typography.labelLarge
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MutedGray
                 )
                 Spacer(modifier = Modifier.height(spaceSmall))
                 FlowRow(
@@ -400,7 +514,13 @@ fun HalamanHome(
                                 }
                                 viewModel.onDraftUkuranChange(next)
                             },
-                            label = { Text(size) }
+                            label = { Text(size) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = AcidLime,
+                                selectedLabelColor = OnAcidLime,
+                                containerColor = GraphiteElevated,
+                                labelColor = PureWhite
+                            )
                         )
                     }
                 }
@@ -410,12 +530,12 @@ fun HalamanHome(
                     onValueChange = { viewModel.onDraftUkuranChange(it.ifBlank { null }) },
                     placeholder = { Text(stringResource(R.string.hint_ukuran_custom)) },
                     singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
 
                 Spacer(modifier = Modifier.height(spaceMed))
 
-                // Rentang Harga
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(spaceSmall)
@@ -426,6 +546,7 @@ fun HalamanHome(
                         label = { Text(stringResource(R.string.label_harga_min)) },
                         isError = uiState.filterErrorRes != null,
                         singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.weight(1f)
                     )
@@ -435,6 +556,7 @@ fun HalamanHome(
                         label = { Text(stringResource(R.string.label_harga_max)) },
                         isError = uiState.filterErrorRes != null,
                         singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.weight(1f)
                     )
@@ -456,15 +578,20 @@ fun HalamanHome(
                 ) {
                     OutlinedButton(
                         onClick = viewModel::resetFilters,
+                        border = BorderStroke(1.dp, HairlineBorder),
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text(stringResource(R.string.btn_reset))
+                        Text(stringResource(R.string.btn_reset), color = PureWhite)
                     }
                     Button(
                         onClick = viewModel::applyFilter,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = AcidLime,
+                            contentColor = OnAcidLime
+                        ),
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text(stringResource(R.string.btn_terapkan))
+                        Text(stringResource(R.string.btn_terapkan), fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -475,18 +602,74 @@ fun HalamanHome(
     if (uiState.showLogoutDialog) {
         AlertDialog(
             onDismissRequest = viewModel::dismissLogoutDialog,
-            title = { Text(stringResource(R.string.dialog_logout_title)) },
+            containerColor = GraphiteSurface,
+            titleContentColor = PureWhite,
+            textContentColor = MutedGray,
+            title = { Text(stringResource(R.string.dialog_logout_title), fontWeight = FontWeight.Bold) },
             text = { Text(stringResource(R.string.dialog_logout_msg)) },
             confirmButton = {
-                Button(onClick = { viewModel.confirmLogout(onLogoutSuccess) }) {
-                    Text(stringResource(R.string.btn_ya))
+                Button(
+                    onClick = { viewModel.confirmLogout(onLogoutSuccess) },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = AcidLime,
+                        contentColor = OnAcidLime
+                    )
+                ) {
+                    Text(stringResource(R.string.btn_ya), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = viewModel::dismissLogoutDialog) {
-                    Text(stringResource(R.string.btn_batal))
+                    Text(stringResource(R.string.btn_batal), color = MutedGray)
                 }
             }
+        )
+    }
+}
+
+@Composable
+private fun CircleHeaderIcon(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    tint: Color = PureWhite
+) {
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = GraphiteSurface,
+        border = BorderStroke(1.dp, HairlineBorder),
+        modifier = Modifier.size(38.dp)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = tint,
+                modifier = Modifier.size(19.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun CategoryPillChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(50),
+        color = if (selected) AcidLime else Color.Transparent,
+        border = if (selected) null else BorderStroke(1.dp, HairlineBorder)
+    ) {
+        Text(
+            text = label,
+            color = if (selected) OnAcidLime else PureWhite,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp)
         )
     }
 }
@@ -498,80 +681,97 @@ private fun ProductGridCard(
     onClick: () -> Unit
 ) {
     val imageUrl = resolveProductImageUrl(baseUrl, product.gambarUrl)
-    val padSmall = dimensionResource(R.dimen.padding_small)
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        elevation = CardDefaults.cardElevation(defaultElevation = dimensionResource(R.dimen.card_elevation)),
-        shape = RoundedCornerShape(dimensionResource(R.dimen.card_corner_radius))
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = GraphiteSurface),
+        border = BorderStroke(1.dp, HairlineBorder),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Column {
-            if (imageUrl != null) {
-                AsyncImage(
-                    model = imageUrl,
-                    contentDescription = product.namaProduk,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(150.dp)
-                        .clip(
-                            RoundedCornerShape(
-                                topStart = dimensionResource(R.dimen.card_corner_radius),
-                                topEnd = dimensionResource(R.dimen.card_corner_radius)
-                            )
+        Column(modifier = Modifier.padding(8.dp)) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(145.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFFF3F4F6))
+            ) {
+                if (imageUrl != null) {
+                    AsyncImage(
+                        model = imageUrl,
+                        contentDescription = product.namaProduk,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Image,
+                            contentDescription = null,
+                            tint = MutedGray,
+                            modifier = Modifier.size(36.dp)
                         )
-                )
-            } else {
-                Box(
+                    }
+                }
+
+                // Badge Kondisi di pojok kiri atas foto
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = EmeraldBg.copy(alpha = 0.92f),
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(150.dp)
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                    contentAlignment = Alignment.Center
+                        .align(Alignment.TopStart)
+                        .padding(7.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Image,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(dimensionResource(R.dimen.icon_size_large))
+                    Text(
+                        text = product.kondisi,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = EmeraldText,
+                        fontSize = 10.sp,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                     )
                 }
             }
 
-            Column(modifier = Modifier.padding(padSmall)) {
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Column(modifier = Modifier.padding(horizontal = 2.dp, vertical = 2.dp)) {
                 Text(
                     text = product.namaProduk,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
+                    color = PureWhite,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = "${product.brand} • ${product.ukuran}",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MutedGray,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = product.kondisi,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = formatRupiah(product.harga),
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    fontWeight = FontWeight.ExtraBold,
+                    color = PureWhite
                 )
             }
         }
     }
 }
+
+private fun Modifier.offsetY(offset: androidx.compose.ui.unit.Dp): Modifier =
+    this.padding(bottom = if (offset < 0.dp) (-offset) else 0.dp)
 
 private fun resolveProductImageUrl(baseUrl: String, path: String?): String? {
     if (path.isNullOrBlank()) return null
