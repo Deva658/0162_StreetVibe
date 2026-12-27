@@ -25,6 +25,14 @@ data class RefreshTokenRequest(
 )
 
 @Serializable
+data class UpdateProfileResponse(
+    val message: String,
+    val user: UserData,
+    val accessToken: String? = null,
+    val refreshToken: String? = null
+)
+
+@Serializable
 data class UpdateProfileRequest(
     val nama: String? = null,
     @SerialName("no_hp") val noHp: String? = null,
