@@ -10,6 +10,10 @@ import com.example.streetvibe.viewmodel.AuthViewModel
 import com.example.streetvibe.viewmodel.DetailProdukViewModel
 import com.example.streetvibe.viewmodel.HomeViewModel
 import com.example.streetvibe.viewmodel.ProfileViewModel
+import androidx.lifecycle.createSavedStateHandle
+import com.example.streetvibe.viewmodel.CategoryViewModel
+import com.example.streetvibe.viewmodel.FormProdukViewModel
+import com.example.streetvibe.viewmodel.SellerProductsViewModel
 
 object PenyediaViewModel {
     val Factory = viewModelFactory {
@@ -35,6 +39,25 @@ object PenyediaViewModel {
         initializer {
             ProfileViewModel(
                 authRepository = streetVibeApp().container.authRepository
+            )
+        }
+        initializer {
+            SellerProductsViewModel(
+                productRepository = streetVibeApp().container.productRepository,
+                authRepository = streetVibeApp().container.authRepository,
+                baseUrl = streetVibeApp().container.baseUrl
+            )
+        }
+        initializer {
+            FormProdukViewModel(
+                savedStateHandle = this.createSavedStateHandle(),
+                productRepository = streetVibeApp().container.productRepository,
+                baseUrl = streetVibeApp().container.baseUrl
+            )
+        }
+        initializer {
+            CategoryViewModel(
+                productRepository = streetVibeApp().container.productRepository
             )
         }
     }
