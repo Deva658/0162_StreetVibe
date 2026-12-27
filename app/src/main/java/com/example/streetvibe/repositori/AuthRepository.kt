@@ -6,6 +6,8 @@ import com.example.streetvibe.modeldata.LoginRequest
 import com.example.streetvibe.modeldata.MessageResponse
 import com.example.streetvibe.modeldata.RegisterRequest
 import com.example.streetvibe.modeldata.RegisterResponse
+import com.example.streetvibe.modeldata.UpdateProfileRequest
+import com.example.streetvibe.modeldata.UpdateProfileResponse
 import com.example.streetvibe.modeldata.UserData
 import kotlinx.serialization.json.Json
 import retrofit2.HttpException
@@ -15,6 +17,7 @@ interface AuthRepository {
     suspend fun register(request: RegisterRequest): Result<RegisterResponse>
     suspend fun login(request: LoginRequest): Result<AuthResponse>
     suspend fun getProfile(): Result<UserData>
+    suspend fun updateProfile(request: UpdateProfileRequest): Result<UpdateProfileResponse>
     suspend fun logout(): Result<Unit>
     fun getSavedUser(): UserData?
     fun isLoggedIn(): Boolean
@@ -59,9 +62,33 @@ class NetworkAuthRepository(
 
     override suspend fun getProfile(): Result<UserData> {
         return try {
-            Result.success(apiService.getProfile())
+            val user = apiService.getProfile()
+            fileStorageHelper.updateUser(user)
+            Result.success(user)
         } catch (e: HttpException) {
             Result.failure(Exception(parseHttpError(e, "Gagal memuat profil")))
+        } catch (e: IOException) {
+            Result.failure(Exception("Gagal terhubung ke server API"))
+        } catch (e: Exception) {
+            Result.failure(Exception(e.message ?: "Terjadi kesalahan"))
+        }
+    }
+
+    override suspend fun updateProfile(request: UpdateProfileRequest): Result<UpdateProfileResponse> {
+        return try {
+            val response = apiService.updateProfile(request)
+            if (!response.accessToken.isNullOrBlank() && !response.refreshToken.isNullOrBlank()) {
+                fileStorageHelper.saveSession(
+                    accessToken = response.accessToken,
+                    refreshToken = response.refreshToken,
+                    user = response.user
+                )
+            } else {
+                fileStorageHelper.updateUser(response.user)
+            }
+            Result.success(response)
+        } catch (e: HttpException) {
+            Result.failure(Exception(parseHttpError(e, "Gagal memperbarui profil")))
         } catch (e: IOException) {
             Result.failure(Exception("Gagal terhubung ke server API"))
         } catch (e: Exception) {
@@ -74,7 +101,7 @@ class NetworkAuthRepository(
             apiService.logout()
             fileStorageHelper.clearSession()
             Result.success(Unit)
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             fileStorageHelper.clearSession()
             Result.success(Unit)
         }
