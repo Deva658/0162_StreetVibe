@@ -67,12 +67,9 @@ class DetailTransaksiViewModel(
                 .onSuccess { detail ->
                     val currentUser = authRepository.getSavedUser()
                     val currentUserId = currentUser?.idUser
-                    val isSellerRole = currentUser?.role.equals("seller", ignoreCase = true)
                     val isBuyer = currentUserId != null && detail.transaction.idBuyer == currentUserId
-                    val isSeller = currentUserId != null && (
-                            detail.items.any { it.idSeller == currentUserId } ||
-                                    (isSellerRole && !isBuyer)
-                            )
+                    val isSeller = currentUserId != null &&
+                            detail.items.any { it.idSeller == currentUserId }
                     val kodeStruk = detail.eReceipt?.kodeStruk?.takeIf { it.isNotBlank() }
                         ?: "SV-TX-${detail.transaction.idTransaksi}"
 
@@ -122,7 +119,7 @@ class DetailTransaksiViewModel(
     }
 
     fun processOrder(onStatusChanged: (String) -> Unit) {
-        updateStatus(status = "Diproses", resi = null, onStatusChanged = onStatusChanged)
+        updateStatus(status = "Diproses Penjual", resi = null, onStatusChanged = onStatusChanged)
     }
 
     fun shipOrder(onStatusChanged: (String) -> Unit) {
@@ -157,13 +154,18 @@ class DetailTransaksiViewModel(
                 statusTransaksi = status,
                 nomorResi = resi
             ).onSuccess { response ->
+                val updatedTx = response.transaction.copy(
+                    namaBuyer = response.transaction.namaBuyer ?: currentDetail.transaction.namaBuyer,
+                    emailBuyer = response.transaction.emailBuyer ?: currentDetail.transaction.emailBuyer,
+                    noHpBuyer = response.transaction.noHpBuyer ?: currentDetail.transaction.noHpBuyer
+                )
                 uiState = uiState.copy(
                     isUpdating = false,
-                    detail = currentDetail.copy(transaction = response.transaction),
-                    resiInput = response.transaction.nomorResi.orEmpty(),
+                    detail = currentDetail.copy(transaction = updatedTx),
+                    resiInput = updatedTx.nomorResi.orEmpty(),
                     snackbarMessage = response.message
                 )
-                onStatusChanged(response.transaction.statusTransaksi)
+                onStatusChanged(updatedTx.statusTransaksi)
             }.onFailure { err ->
                 uiState = uiState.copy(
                     isUpdating = false,
