@@ -15,18 +15,27 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.streetvibe.uicontroller.route.DestinasiDetailProduk
+import com.example.streetvibe.uicontroller.route.DestinasiEtalaseSeller
+import com.example.streetvibe.uicontroller.route.DestinasiFormProduk
 import com.example.streetvibe.uicontroller.route.DestinasiHome
+import com.example.streetvibe.uicontroller.route.DestinasiKelolaKategori
 import com.example.streetvibe.uicontroller.route.DestinasiLogin
 import com.example.streetvibe.uicontroller.route.DestinasiProfil
 import com.example.streetvibe.uicontroller.route.DestinasiRegister
 import com.example.streetvibe.view.HalamanDetailProduk
+import com.example.streetvibe.view.HalamanEtalaseSeller
+import com.example.streetvibe.view.HalamanFormProduk
 import com.example.streetvibe.view.HalamanHome
+import com.example.streetvibe.view.HalamanKelolaKategori
 import com.example.streetvibe.view.HalamanLogin
 import com.example.streetvibe.view.HalamanProfil
 import com.example.streetvibe.view.HalamanRegister
 import com.example.streetvibe.viewmodel.AuthViewModel
+import com.example.streetvibe.viewmodel.CategoryViewModel
+import com.example.streetvibe.viewmodel.FormProdukViewModel
 import com.example.streetvibe.viewmodel.HomeViewModel
 import com.example.streetvibe.viewmodel.ProfileViewModel
+import com.example.streetvibe.viewmodel.SellerProductsViewModel
 import com.example.streetvibe.viewmodel.provider.PenyediaViewModel
 
 @Composable
@@ -93,12 +102,12 @@ fun HostNavigasi(
 
         composable(DestinasiHome.route) { backStackEntry ->
             val homeViewModel: HomeViewModel = viewModel(factory = PenyediaViewModel.Factory)
-            val profileUpdated by backStackEntry.savedStateHandle
+            val catalogUpdated by backStackEntry.savedStateHandle
                 .getStateFlow("profile_updated", false)
                 .collectAsState()
 
-            LaunchedEffect(profileUpdated) {
-                if (profileUpdated) {
+            LaunchedEffect(catalogUpdated) {
+                if (catalogUpdated) {
                     homeViewModel.refreshUserAndCatalog()
                     backStackEntry.savedStateHandle["profile_updated"] = false
                 }
@@ -120,11 +129,7 @@ fun HostNavigasi(
                     navController.navigate(DestinasiProfil.route)
                 },
                 onNavigateToSeller = {
-                    Toast.makeText(
-                        context,
-                        "Etalase Seller dikerjakan pada Tahap 4",
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    navController.navigate(DestinasiEtalaseSeller.route)
                 }
             )
         }
@@ -137,16 +142,97 @@ fun HostNavigasi(
                     navController.popBackStack()
                 },
                 onProfileChanged = {
-                    navController.previousBackStackEntry
-                        ?.savedStateHandle
-                        ?.set("profile_updated", true)
+                    runCatching {
+                        navController.getBackStackEntry(DestinasiHome.route)
+                            .savedStateHandle["profile_updated"] = true
+                    }
                 },
                 onNavigateToSeller = {
-                    Toast.makeText(
-                        context,
-                        "Etalase Seller dikerjakan pada Tahap 4",
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    navController.navigate(DestinasiEtalaseSeller.route)
+                }
+            )
+        }
+
+        composable(DestinasiEtalaseSeller.route) { backStackEntry ->
+            val sellerViewModel: SellerProductsViewModel = viewModel(factory = PenyediaViewModel.Factory)
+            val sellerUpdated by backStackEntry.savedStateHandle
+                .getStateFlow("seller_products_updated", false)
+                .collectAsState()
+
+            LaunchedEffect(sellerUpdated) {
+                if (sellerUpdated) {
+                    sellerViewModel.loadSellerProducts()
+                    backStackEntry.savedStateHandle["seller_products_updated"] = false
+                }
+            }
+
+            HalamanEtalaseSeller(
+                viewModel = sellerViewModel,
+                onNavigateBack = {
+                    navController.popBackStack()
+                },
+                onAddProduct = {
+                    navController.navigate("${DestinasiFormProduk.route}/0")
+                },
+                onEditProduct = { idProduk ->
+                    navController.navigate("${DestinasiFormProduk.route}/$idProduk")
+                },
+                onManageCategories = {
+                    navController.navigate(DestinasiKelolaKategori.route)
+                },
+                onDataChanged = {
+                    runCatching {
+                        navController.getBackStackEntry(DestinasiHome.route)
+                            .savedStateHandle["profile_updated"] = true
+                    }
+                }
+            )
+        }
+
+        composable(
+            route = DestinasiFormProduk.routeWithArgs,
+            arguments = listOf(
+                navArgument(DestinasiFormProduk.itemIdArg) {
+                    type = NavType.IntType
+                }
+            )
+        ) {
+            val formViewModel: FormProdukViewModel = viewModel(factory = PenyediaViewModel.Factory)
+            HalamanFormProduk(
+                viewModel = formViewModel,
+                onNavigateBack = {
+                    navController.popBackStack()
+                },
+                onSaveSuccess = { message ->
+                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                    navController.previousBackStackEntry
+                        ?.savedStateHandle
+                        ?.set("seller_products_updated", true)
+                    runCatching {
+                        navController.getBackStackEntry(DestinasiHome.route)
+                            .savedStateHandle["profile_updated"] = true
+                    }
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        composable(DestinasiKelolaKategori.route) {
+            val categoryViewModel: CategoryViewModel = viewModel(factory = PenyediaViewModel.Factory)
+            HalamanKelolaKategori(
+                viewModel = categoryViewModel,
+                onNavigateBack = {
+                    navController.popBackStack()
+                },
+                onDataChanged = {
+                    runCatching {
+                        navController.getBackStackEntry(DestinasiHome.route)
+                            .savedStateHandle["profile_updated"] = true
+                    }
+                    runCatching {
+                        navController.getBackStackEntry(DestinasiEtalaseSeller.route)
+                            .savedStateHandle["seller_products_updated"] = true
+                    }
                 }
             )
         }
