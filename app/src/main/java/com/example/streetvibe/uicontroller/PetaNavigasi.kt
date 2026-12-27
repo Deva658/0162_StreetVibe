@@ -141,11 +141,12 @@ fun HostNavigasi(
                 onNavigateToProfile = {
                     navController.navigate(DestinasiProfil.route)
                 },
+                onNavigateToTransactions = {
+                    navController.navigate(DestinasiRiwayatTransaksi.route)
+                },
                 onNavigateToSeller = {
                     navController.navigate(DestinasiEtalaseSeller.route)
                 }
-                // Hubungkan juga ikon "Pesanan Saya" di HalamanHome.kt, contoh:
-                // onNavigateToTransactions = { navController.navigate(DestinasiRiwayatTransaksi.route) }
             )
         }
 
