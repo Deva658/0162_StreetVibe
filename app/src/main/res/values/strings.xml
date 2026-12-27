@@ -108,5 +108,30 @@
     <string name="err_harga_invalid">Harga harus berupa angka lebih dari 0</string>
     <string name="err_foto_size">Ukuran foto maksimal 2 MB</string>
     <string name="err_foto_format">Format foto harus JPG, JPEG, PNG, atau WEBP</string>
-    
+
+    <!-- Checkout, Transaksi, Resi & E-Receipt -->
+    <string name="title_checkout">Checkout Pesanan</string>
+    <string name="title_riwayat_transaksi">Pesanan Saya</string>
+    <string name="title_detail_transaksi">Detail Transaksi</string>
+    <string name="tab_pesanan">Pesanan</string>
+    <string name="tab_arsip_receipt">Arsip E-Receipt</string>
+    <string name="label_metode_pembayaran">Metode Pembayaran</string>
+    <string name="label_kurir">Kurir Pengiriman</string>
+    <string name="label_nomor_resi">Nomor Resi</string>
+    <string name="label_total_harga">Total Harga</string>
+    <string name="label_status_pesanan">Status Pesanan</string>
+    <string name="label_kode_struk">Kode Struk</string>
+    <string name="label_pembeli">Pembeli</string>
+    <string name="btn_buat_pesanan">Buat Pesanan</string>
+    <string name="btn_proses_pesanan">Proses Pesanan</string>
+    <string name="btn_kirim_pesanan">Kirim &amp; Simpan Resi</string>
+    <string name="btn_konfirmasi_selesai">Konfirmasi Selesai</string>
+    <string name="btn_batalkan_pesanan">Batalkan Pesanan</string>
+    <string name="btn_simpan_receipt">Simpan E-Receipt Offline</string>
+    <string name="btn_buka_receipt">Lihat E-Receipt</string>
+    <string name="info_receipt_tersimpan">E-Receipt tersimpan offline di perangkat</string>
+    <string name="empty_transactions">Belum ada transaksi.</string>
+    <string name="empty_receipts">Belum ada E-Receipt tersimpan offline.</string>
+    <string name="err_resi_required">Nomor resi wajib diisi</string>
+    <string name="err_alamat_required">Alamat pengiriman wajib diisi</string>
 </resources>
