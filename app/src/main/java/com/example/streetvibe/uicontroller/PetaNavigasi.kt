@@ -20,6 +20,7 @@ import com.example.streetvibe.view.HalamanHome
 import com.example.streetvibe.view.HalamanLogin
 import com.example.streetvibe.view.HalamanRegister
 import com.example.streetvibe.viewmodel.AuthViewModel
+import com.example.streetvibe.viewmodel.HomeViewModel
 import com.example.streetvibe.viewmodel.provider.PenyediaViewModel
 
 @Composable
@@ -42,6 +43,8 @@ fun HostNavigasi(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    // Dipakai bersama oleh Login & Register agar email + pesan sukses register ikut terbawa
+    val authViewModel: AuthViewModel = viewModel(factory = PenyediaViewModel.Factory)
 
     NavHost(
         navController = navController,
@@ -50,6 +53,7 @@ fun HostNavigasi(
     ) {
         composable(DestinasiLogin.route) {
             HalamanLogin(
+                viewModel = authViewModel,
                 onLoginSuccess = {
                     navController.navigate(DestinasiHome.route) {
                         popUpTo(DestinasiLogin.route) { inclusive = true }
@@ -64,6 +68,7 @@ fun HostNavigasi(
 
         composable(DestinasiRegister.route) {
             HalamanRegister(
+                viewModel = authViewModel,
                 onRegisterSuccess = {
                     Toast.makeText(
                         context,
@@ -82,17 +87,17 @@ fun HostNavigasi(
         }
 
         composable(DestinasiHome.route) {
-            val authViewModel: AuthViewModel = viewModel(factory = PenyediaViewModel.Factory)
+            val homeViewModel: HomeViewModel = viewModel(factory = PenyediaViewModel.Factory)
             HalamanHome(
+                viewModel = homeViewModel,
                 onProductClick = { idProduk ->
                     navController.navigate("${DestinasiDetailProduk.route}/$idProduk")
                 },
-                onLogoutClick = {
-                    authViewModel.logout {
-                        navController.navigate(DestinasiLogin.route) {
-                            popUpTo(navController.graph.id) { inclusive = true }
-                            launchSingleTop = true
-                        }
+                onLogoutSuccess = {
+                    authViewModel.clearMessages()
+                    navController.navigate(DestinasiLogin.route) {
+                        popUpTo(navController.graph.id) { inclusive = true }
+                        launchSingleTop = true
                     }
                 }
             )
