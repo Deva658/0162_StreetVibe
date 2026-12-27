@@ -85,21 +85,31 @@ class FileStorageHelper(private val context: Context) {
         }
     }
 
-    // ==================== Arsip Lokal E-Receipt (Offline) ====================
+    // ==================== Arsip Lokal E-Receipt (Terisolasi per idUser) ====================
 
-    private fun receiptFile(kodeStruk: String): File {
+    private fun userReceiptsDir(): File? {
+        val userId = getUser()?.idUser ?: return null
+        return File(receiptsDir, "user_$userId").apply {
+            if (!exists()) mkdirs()
+        }
+    }
+
+    private fun receiptFile(kodeStruk: String): File? {
+        val dir = userReceiptsDir() ?: return null
         val safeName = kodeStruk.replace(Regex("[^a-zA-Z0-9_-]"), "_")
-        return File(receiptsDir, "$safeName.json")
+        return File(dir, "$safeName.json")
     }
 
     fun saveReceipt(receipt: LocalEReceipt): File {
         val file = receiptFile(receipt.kodeStruk)
+            ?: throw IllegalStateException("Silakan login terlebih dahulu untuk menyimpan E-Receipt")
         file.writeText(json.encodeToString(receipt))
         return file
     }
 
     fun getAllReceipts(): List<LocalEReceipt> {
-        val files = receiptsDir.listFiles { f -> f.isFile && f.extension == "json" }
+        val dir = userReceiptsDir() ?: return emptyList()
+        val files = dir.listFiles { f -> f.isFile && f.extension == "json" }
             ?: return emptyList()
         return files.mapNotNull { file ->
             try {
@@ -112,7 +122,7 @@ class FileStorageHelper(private val context: Context) {
 
     fun getReceiptByKode(kodeStruk: String): LocalEReceipt? {
         return try {
-            val file = receiptFile(kodeStruk)
+            val file = receiptFile(kodeStruk) ?: return null
             if (!file.exists()) return null
             json.decodeFromString<LocalEReceipt>(file.readText())
         } catch (_: Exception) {
@@ -120,10 +130,11 @@ class FileStorageHelper(private val context: Context) {
         }
     }
 
-    fun receiptExists(kodeStruk: String): Boolean = receiptFile(kodeStruk).exists()
+    fun receiptExists(kodeStruk: String): Boolean =
+        receiptFile(kodeStruk)?.exists() == true
 
     fun deleteReceipt(kodeStruk: String): Boolean {
-        val file = receiptFile(kodeStruk)
+        val file = receiptFile(kodeStruk) ?: return false
         return if (file.exists()) file.delete() else false
     }
 
