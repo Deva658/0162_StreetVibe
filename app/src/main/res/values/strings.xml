@@ -158,4 +158,20 @@
     <string name="dialog_hapus_kategori_msg">Kategori yang masih dipakai oleh produk tidak dapat dihapus oleh server. Lanjutkan?</string>
     <string name="empty_categories">Belum ada data kategori.</string>
     <string name="btn_hapus_foto">Batalkan Foto</string>
+
+    <!-- Checkout, Transaksi, Resi & E-Receipt -->
+    <string name="title_e_receipt">E-Receipt Offline</string>
+    <string name="label_id_transaksi">ID Transaksi</string>
+    <string name="label_tanggal_transaksi">Tanggal Transaksi</string>
+    <string name="label_waktu_cetak">Waktu Cetak</string>
+    <string name="label_waktu_tersimpan">Tersimpan di Perangkat</string>
+    <string name="label_info_pengiriman">Info Pembeli &amp; Pengiriman</string>
+    <string name="label_daftar_item">Rincian Produk</string>
+    <string name="btn_perbarui_receipt">Perbarui E-Receipt Offline</string>
+    <string name="dialog_hapus_receipt_title">Hapus E-Receipt</string>
+    <string name="dialog_hapus_receipt_msg">Arsip E-Receipt offline ini akan dihapus dari perangkat. Lanjutkan?</string>
+    <string name="msg_receipt_saved">E-Receipt berhasil disimpan offline</string>
+    <string name="msg_receipt_deleted">Arsip E-Receipt dihapus</string>
+    <string name="msg_receipt_not_found">File E-Receipt offline tidak ditemukan.</string>
+    <string name="err_product_sold_out">Produk sudah terjual atau tidak tersedia.</string>
 </resources>
