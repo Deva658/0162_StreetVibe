@@ -1,5 +1,6 @@
 package com.example.streetvibe.view
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +22,7 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -33,11 +35,13 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -45,11 +49,24 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.example.streetvibe.R
 import com.example.streetvibe.modeldata.ProductData
+import com.example.streetvibe.ui.theme.AcidLime
+import com.example.streetvibe.ui.theme.EmeraldBg
+import com.example.streetvibe.ui.theme.EmeraldText
+import com.example.streetvibe.ui.theme.ErrorBg
+import com.example.streetvibe.ui.theme.ErrorRed
+import com.example.streetvibe.ui.theme.GraphiteElevated
+import com.example.streetvibe.ui.theme.GraphiteSurface
+import com.example.streetvibe.ui.theme.HairlineBorder
+import com.example.streetvibe.ui.theme.MutedGray
+import com.example.streetvibe.ui.theme.ObsidianBg
+import com.example.streetvibe.ui.theme.OnAcidLime
+import com.example.streetvibe.ui.theme.PureWhite
 import com.example.streetvibe.viewmodel.DetailProdukViewModel
 import com.example.streetvibe.viewmodel.provider.PenyediaViewModel
 import java.text.NumberFormat
@@ -74,13 +91,14 @@ fun HalamanDetailProduk(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        containerColor = ObsidianBg,
         topBar = {
             TopAppBar(
                 title = {
                     Text(
                         text = stringResource(R.string.title_detail_produk),
                         fontSize = textTitle,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Bold
                     )
                 },
                 navigationIcon = {
@@ -90,42 +108,58 @@ fun HalamanDetailProduk(
                             contentDescription = stringResource(R.string.kembali)
                         )
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = ObsidianBg,
+                    titleContentColor = PureWhite,
+                    navigationIconContentColor = PureWhite
+                )
             )
         },
         bottomBar = {
             if (product != null) {
                 val isTersedia =
                     product.status.equals("Tersedia", ignoreCase = true) && product.stok > 0
+                val isOwnProduct = uiState.isOwnProduct
+                val canBuy = isTersedia && !isOwnProduct
+
                 Surface(
-                    tonalElevation = dimensionResource(R.dimen.card_elevation),
-                    shadowElevation = dimensionResource(R.dimen.card_elevation),
+                    color = GraphiteSurface,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(dimensionResource(R.dimen.padding_medium))
-                    ) {
-                        Button(
-                            onClick = { onBeliClick(product) },
-                            enabled = isTersedia,
-                            shape = RoundedCornerShape(
-                                dimensionResource(R.dimen.corner_radius_medium)
-                            ),
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        HorizontalDivider(color = HairlineBorder)
+                        Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(dimensionResource(R.dimen.button_height))
+                                .padding(dimensionResource(R.dimen.padding_medium))
                         ) {
-                            Text(
-                                text = if (isTersedia) {
-                                    stringResource(R.string.btn_beli_sekarang)
-                                } else {
-                                    stringResource(R.string.status_terjual)
-                                },
-                                fontSize = textBody,
-                                fontWeight = FontWeight.SemiBold
-                            )
+                            Button(
+                                onClick = { onBeliClick(product) },
+                                enabled = canBuy,
+                                shape = RoundedCornerShape(
+                                    dimensionResource(R.dimen.corner_radius_medium)
+                                ),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = AcidLime,
+                                    contentColor = OnAcidLime,
+                                    disabledContainerColor = GraphiteElevated,
+                                    disabledContentColor = MutedGray
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(dimensionResource(R.dimen.button_height))
+                            ) {
+                                Text(
+                                    text = when {
+                                        !isTersedia -> stringResource(R.string.status_terjual)
+                                        isOwnProduct -> stringResource(R.string.btn_produk_sendiri)
+                                        else -> stringResource(R.string.btn_beli_sekarang)
+                                    },
+                                    fontSize = textBody,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
                     }
                 }
@@ -141,12 +175,12 @@ fun HalamanDetailProduk(
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        CircularProgressIndicator()
+                        CircularProgressIndicator(color = AcidLime)
                         Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_medium)))
                         Text(
                             text = stringResource(R.string.loading),
                             fontSize = textBody,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MutedGray
                         )
                     }
                 }
@@ -170,13 +204,18 @@ fun HalamanDetailProduk(
                         Spacer(modifier = Modifier.height(dimensionResource(R.dimen.padding_medium)))
                         Button(
                             onClick = { viewModel.loadDetail() },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = AcidLime,
+                                contentColor = OnAcidLime
+                            ),
                             shape = RoundedCornerShape(
                                 dimensionResource(R.dimen.corner_radius_medium)
                             )
                         ) {
                             Text(
                                 text = stringResource(R.string.retry),
-                                fontSize = textBody
+                                fontSize = textBody,
+                                fontWeight = FontWeight.Bold
                             )
                         }
                     }
@@ -186,7 +225,8 @@ fun HalamanDetailProduk(
             product != null -> {
                 val context = LocalContext.current
                 val imageUrl = product.resolveImageUrl(uiState.baseUrl)
-                val isTersedia = product.status.equals("Tersedia", ignoreCase = true)
+                val isTersedia =
+                    product.status.equals("Tersedia", ignoreCase = true) && product.stok > 0
 
                 Column(
                     modifier = Modifier
@@ -199,13 +239,15 @@ fun HalamanDetailProduk(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(dimensionResource(R.dimen.image_height_detail))
-                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                            .background(
+                                if (!imageUrl.isNullOrBlank()) Color(0xFFF3F4F6) else GraphiteSurface
+                            ),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Checkroom,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = MutedGray,
                             modifier = Modifier.size(
                                 dimensionResource(R.dimen.padding_extra_large) * 2
                             )
@@ -236,7 +278,8 @@ fun HalamanDetailProduk(
                         ) {
                             if (!product.namaKategori.isNullOrBlank()) {
                                 Surface(
-                                    color = MaterialTheme.colorScheme.secondaryContainer,
+                                    color = GraphiteElevated,
+                                    border = BorderStroke(1.dp, HairlineBorder),
                                     shape = RoundedCornerShape(
                                         dimensionResource(R.dimen.corner_radius_small)
                                     )
@@ -244,7 +287,7 @@ fun HalamanDetailProduk(
                                     Text(
                                         text = product.namaKategori,
                                         fontSize = textSmall,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        color = PureWhite,
                                         modifier = Modifier.padding(
                                             horizontal = dimensionResource(R.dimen.padding_small),
                                             vertical = dimensionResource(R.dimen.spacing_tiny)
@@ -254,11 +297,7 @@ fun HalamanDetailProduk(
                             }
 
                             Surface(
-                                color = if (isTersedia) {
-                                    MaterialTheme.colorScheme.primaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.errorContainer
-                                },
+                                color = if (isTersedia) EmeraldBg else ErrorBg,
                                 shape = RoundedCornerShape(
                                     dimensionResource(R.dimen.corner_radius_small)
                                 )
@@ -270,12 +309,8 @@ fun HalamanDetailProduk(
                                         stringResource(R.string.status_terjual)
                                     },
                                     fontSize = textSmall,
-                                    fontWeight = FontWeight.Medium,
-                                    color = if (isTersedia) {
-                                        MaterialTheme.colorScheme.onPrimaryContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.onErrorContainer
-                                    },
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (isTersedia) EmeraldText else ErrorRed,
                                     modifier = Modifier.padding(
                                         horizontal = dimensionResource(R.dimen.padding_small),
                                         vertical = dimensionResource(R.dimen.spacing_tiny)
@@ -290,7 +325,7 @@ fun HalamanDetailProduk(
                             text = product.namaProduk,
                             fontSize = textTitle,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = PureWhite
                         )
 
                         Spacer(modifier = Modifier.height(dimensionResource(R.dimen.spacing_tiny)))
@@ -298,8 +333,8 @@ fun HalamanDetailProduk(
                         Text(
                             text = formatRupiahDetail(product.harga),
                             fontSize = textHeading,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                            fontWeight = FontWeight.ExtraBold,
+                            color = AcidLime
                         )
 
                         Spacer(modifier = Modifier.height(dimensionResource(R.dimen.padding_medium)))
@@ -307,12 +342,12 @@ fun HalamanDetailProduk(
                         // Spesifikasi produk
                         Card(
                             modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(containerColor = GraphiteSurface),
+                            border = BorderStroke(1.dp, HairlineBorder),
                             shape = RoundedCornerShape(
                                 dimensionResource(R.dimen.corner_radius_medium)
                             ),
-                            elevation = CardDefaults.cardElevation(
-                                defaultElevation = dimensionResource(R.dimen.card_elevation)
-                            )
+                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                         ) {
                             Column(
                                 modifier = Modifier
@@ -325,6 +360,7 @@ fun HalamanDetailProduk(
                                     fontSize = textBody
                                 )
                                 HorizontalDivider(
+                                    color = HairlineBorder,
                                     modifier = Modifier.padding(
                                         vertical = dimensionResource(R.dimen.padding_small)
                                     )
@@ -335,6 +371,7 @@ fun HalamanDetailProduk(
                                     fontSize = textBody
                                 )
                                 HorizontalDivider(
+                                    color = HairlineBorder,
                                     modifier = Modifier.padding(
                                         vertical = dimensionResource(R.dimen.padding_small)
                                     )
@@ -345,6 +382,7 @@ fun HalamanDetailProduk(
                                     fontSize = textBody
                                 )
                                 HorizontalDivider(
+                                    color = HairlineBorder,
                                     modifier = Modifier.padding(
                                         vertical = dimensionResource(R.dimen.padding_small)
                                     )
@@ -365,12 +403,12 @@ fun HalamanDetailProduk(
                             Spacer(modifier = Modifier.height(dimensionResource(R.dimen.padding_medium)))
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
+                                colors = CardDefaults.cardColors(containerColor = GraphiteSurface),
+                                border = BorderStroke(1.dp, HairlineBorder),
                                 shape = RoundedCornerShape(
                                     dimensionResource(R.dimen.corner_radius_medium)
                                 ),
-                                elevation = CardDefaults.cardElevation(
-                                    defaultElevation = dimensionResource(R.dimen.card_elevation)
-                                )
+                                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                             ) {
                                 Column(
                                     modifier = Modifier
@@ -381,7 +419,7 @@ fun HalamanDetailProduk(
                                         text = stringResource(R.string.label_deskripsi),
                                         fontSize = textBody,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.onSurface
+                                        color = PureWhite
                                     )
                                     Spacer(
                                         modifier = Modifier.height(
@@ -391,7 +429,7 @@ fun HalamanDetailProduk(
                                     Text(
                                         text = product.deskripsi,
                                         fontSize = textBody,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = MutedGray
                                     )
                                 }
                             }
@@ -401,12 +439,12 @@ fun HalamanDetailProduk(
                             Spacer(modifier = Modifier.height(dimensionResource(R.dimen.padding_medium)))
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
+                                colors = CardDefaults.cardColors(containerColor = GraphiteSurface),
+                                border = BorderStroke(1.dp, HairlineBorder),
                                 shape = RoundedCornerShape(
                                     dimensionResource(R.dimen.corner_radius_medium)
                                 ),
-                                elevation = CardDefaults.cardElevation(
-                                    defaultElevation = dimensionResource(R.dimen.card_elevation)
-                                )
+                                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                             ) {
                                 Column(
                                     modifier = Modifier
@@ -420,7 +458,7 @@ fun HalamanDetailProduk(
                                         text = stringResource(R.string.label_penjual),
                                         fontSize = textBody,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.onSurface
+                                        color = PureWhite
                                     )
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
@@ -431,7 +469,7 @@ fun HalamanDetailProduk(
                                         Icon(
                                             imageVector = Icons.Filled.Storefront,
                                             contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary,
+                                            tint = AcidLime,
                                             modifier = Modifier.size(
                                                 dimensionResource(R.dimen.icon_size_small)
                                             )
@@ -439,7 +477,7 @@ fun HalamanDetailProduk(
                                         Text(
                                             text = product.namaSeller,
                                             fontSize = textBody,
-                                            color = MaterialTheme.colorScheme.onSurface
+                                            color = PureWhite
                                         )
                                     }
                                     if (!product.noHpSeller.isNullOrBlank()) {
@@ -452,7 +490,7 @@ fun HalamanDetailProduk(
                                             Icon(
                                                 imageVector = Icons.Filled.Phone,
                                                 contentDescription = stringResource(R.string.label_no_hp),
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                tint = MutedGray,
                                                 modifier = Modifier.size(
                                                     dimensionResource(R.dimen.icon_size_small)
                                                 )
@@ -460,7 +498,7 @@ fun HalamanDetailProduk(
                                             Text(
                                                 text = product.noHpSeller,
                                                 fontSize = textSmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                color = MutedGray
                                             )
                                         }
                                     }
@@ -474,7 +512,7 @@ fun HalamanDetailProduk(
                                             Icon(
                                                 imageVector = Icons.Filled.LocationOn,
                                                 contentDescription = stringResource(R.string.label_alamat),
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                tint = MutedGray,
                                                 modifier = Modifier.size(
                                                     dimensionResource(R.dimen.icon_size_small)
                                                 )
@@ -482,7 +520,7 @@ fun HalamanDetailProduk(
                                             Text(
                                                 text = product.alamatSeller,
                                                 fontSize = textSmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                color = MutedGray
                                             )
                                         }
                                     }
@@ -512,13 +550,13 @@ private fun SpecRow(
         Text(
             text = label,
             fontSize = fontSize,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MutedGray
         )
         Text(
             text = value,
             fontSize = fontSize,
             fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onSurface
+            color = PureWhite
         )
     }
 }
