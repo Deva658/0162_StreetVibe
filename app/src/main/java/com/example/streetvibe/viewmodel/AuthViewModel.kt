@@ -1,23 +1,46 @@
 package com.example.streetvibe.viewmodel
 
+import androidx.annotation.StringRes
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.streetvibe.R
 import com.example.streetvibe.modeldata.LoginRequest
 import com.example.streetvibe.modeldata.RegisterRequest
 import com.example.streetvibe.modeldata.UserData
 import com.example.streetvibe.repositori.AuthRepository
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+data class LoginFormState(
+    val email: String = "",
+    val password: String = "",
+    @StringRes val emailErrorRes: Int? = null,
+    @StringRes val passwordErrorRes: Int? = null
+)
+
+data class RegisterFormState(
+    val nama: String = "",
+    val email: String = "",
+    val noHp: String = "",
+    val alamat: String = "",
+    val password: String = "",
+    val konfirmasiPassword: String = "",
+    val role: String = "buyer",
+    @StringRes val namaErrorRes: Int? = null,
+    @StringRes val emailErrorRes: Int? = null,
+    @StringRes val noHpErrorRes: Int? = null,
+    @StringRes val passwordErrorRes: Int? = null,
+    @StringRes val konfirmasiPasswordErrorRes: Int? = null
+)
+
 data class AuthUiState(
+    val loginForm: LoginFormState = LoginFormState(),
+    val registerForm: RegisterFormState = RegisterFormState(),
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
     val successMessage: String? = null,
-    val loginSuccess: Boolean = false,
-    val registerSuccess: Boolean = false,
     val currentUser: UserData? = null
 )
 
@@ -25,138 +48,230 @@ class AuthViewModel(
     private val authRepository: AuthRepository
 ) : ViewModel() {
 
-    private val emailRegex = Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
-
-    private val _uiState = MutableStateFlow(
+    var uiState by mutableStateOf(
         AuthUiState(currentUser = authRepository.getSavedUser())
     )
-    val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
+        private set
 
-    fun login(email: String, password: String) {
-        val cleanEmail = email.trim()
-        if (cleanEmail.isEmpty() || password.isEmpty()) {
-            _uiState.update { it.copy(errorMessage = "Email dan kata sandi wajib diisi") }
-            return
-        }
-        if (!emailRegex.matches(cleanEmail)) {
-            _uiState.update { it.copy(errorMessage = "Format email tidak valid") }
-            return
-        }
+    // ==================== Update Field Login ====================
 
-        viewModelScope.launch {
-            _uiState.update {
-                it.copy(isLoading = true, errorMessage = null, loginSuccess = false)
-            }
-            val result = authRepository.login(
-                LoginRequest(email = cleanEmail, password = password)
-            )
-            result.fold(
-                onSuccess = { response ->
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            loginSuccess = true,
-                            currentUser = response.user,
-                            successMessage = response.message,
-                            errorMessage = null
-                        )
-                    }
-                },
-                onFailure = { error ->
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            loginSuccess = false,
-                            errorMessage = error.message ?: "Login gagal"
-                        )
-                    }
-                }
-            )
-        }
+    fun onLoginEmailChange(value: String) {
+        uiState = uiState.copy(
+            loginForm = uiState.loginForm.copy(email = value, emailErrorRes = null),
+            errorMessage = null
+        )
     }
 
-    fun register(
-        nama: String,
-        email: String,
-        password: String,
-        noHp: String,
-        alamat: String,
-        role: String
-    ) {
-        val cleanNama = nama.trim()
-        val cleanEmail = email.trim()
-
-        if (cleanNama.isEmpty() || cleanEmail.isEmpty() || password.isEmpty()) {
-            _uiState.update {
-                it.copy(errorMessage = "Nama, email, dan kata sandi wajib diisi")
-            }
-            return
-        }
-        if (!emailRegex.matches(cleanEmail)) {
-            _uiState.update { it.copy(errorMessage = "Format email tidak valid") }
-            return
-        }
-        if (password.length < 8) {
-            _uiState.update { it.copy(errorMessage = "Kata sandi minimal 8 karakter") }
-            return
-        }
-
-        viewModelScope.launch {
-            _uiState.update {
-                it.copy(isLoading = true, errorMessage = null, registerSuccess = false)
-            }
-            val result = authRepository.register(
-                RegisterRequest(
-                    nama = cleanNama,
-                    email = cleanEmail,
-                    password = password,
-                    noHp = noHp.trim().ifEmpty { null },
-                    alamat = alamat.trim().ifEmpty { null },
-                    role = role.lowercase()
-                )
-            )
-            result.fold(
-                onSuccess = { response ->
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            registerSuccess = true,
-                            successMessage = response.message,
-                            errorMessage = null
-                        )
-                    }
-                },
-                onFailure = { error ->
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            registerSuccess = false,
-                            errorMessage = error.message ?: "Registrasi gagal"
-                        )
-                    }
-                }
-            )
-        }
+    fun onLoginPasswordChange(value: String) {
+        uiState = uiState.copy(
+            loginForm = uiState.loginForm.copy(password = value, passwordErrorRes = null),
+            errorMessage = null
+        )
     }
 
-    fun logout(onFinished: () -> Unit) {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
-            authRepository.logout()
-            _uiState.update { AuthUiState() }
-            onFinished()
+    // ==================== Update Field Register ====================
+
+    fun onRegisterNamaChange(value: String) {
+        uiState = uiState.copy(
+            registerForm = uiState.registerForm.copy(nama = value, namaErrorRes = null),
+            errorMessage = null
+        )
+    }
+
+    fun onRegisterEmailChange(value: String) {
+        uiState = uiState.copy(
+            registerForm = uiState.registerForm.copy(email = value, emailErrorRes = null),
+            errorMessage = null
+        )
+    }
+
+    fun onRegisterNoHpChange(value: String) {
+        // Filter otomatis agar hanya menerima digit dan maksimal 15 angka
+        val digitsOnly = value.filter { it.isDigit() }.take(MAX_PHONE_DIGITS)
+        uiState = uiState.copy(
+            registerForm = uiState.registerForm.copy(noHp = digitsOnly, noHpErrorRes = null),
+            errorMessage = null
+        )
+    }
+
+    fun onRegisterAlamatChange(value: String) {
+        uiState = uiState.copy(
+            registerForm = uiState.registerForm.copy(alamat = value),
+            errorMessage = null
+        )
+    }
+
+    fun onRegisterPasswordChange(value: String) {
+        val form = uiState.registerForm
+        val mismatchRes = if (form.konfirmasiPassword.isNotEmpty() && form.konfirmasiPassword != value) {
+            R.string.err_password_mismatch
+        } else {
+            null
         }
+        uiState = uiState.copy(
+            registerForm = form.copy(
+                password = value,
+                passwordErrorRes = null,
+                konfirmasiPasswordErrorRes = mismatchRes
+            ),
+            errorMessage = null
+        )
+    }
+
+    fun onRegisterKonfirmasiPasswordChange(value: String) {
+        val form = uiState.registerForm
+        val mismatchRes = if (value.isNotEmpty() && value != form.password) {
+            R.string.err_password_mismatch
+        } else {
+            null
+        }
+        uiState = uiState.copy(
+            registerForm = form.copy(
+                konfirmasiPassword = value,
+                konfirmasiPasswordErrorRes = mismatchRes
+            ),
+            errorMessage = null
+        )
+    }
+
+    fun onRegisterRoleChange(role: String) {
+        uiState = uiState.copy(
+            registerForm = uiState.registerForm.copy(role = role)
+        )
     }
 
     fun clearMessages() {
-        _uiState.update { it.copy(errorMessage = null, successMessage = null) }
+        uiState = uiState.copy(errorMessage = null, successMessage = null)
     }
 
-    fun consumeLoginSuccess() {
-        _uiState.update { it.copy(loginSuccess = false) }
+    // ==================== Aksi Login & Register ====================
+
+    fun login(onSuccess: () -> Unit) {
+        val form = uiState.loginForm
+        val emailTrimmed = form.email.trim()
+
+        val emailErr = when {
+            emailTrimmed.isEmpty() -> R.string.err_email_required
+            !EMAIL_REGEX.matches(emailTrimmed) -> R.string.err_email_invalid
+            else -> null
+        }
+        val passwordErr = if (form.password.isEmpty()) {
+            R.string.err_password_required
+        } else {
+            null
+        }
+
+        if (emailErr != null || passwordErr != null) {
+            uiState = uiState.copy(
+                loginForm = form.copy(
+                    emailErrorRes = emailErr,
+                    passwordErrorRes = passwordErr
+                )
+            )
+            return
+        }
+
+        viewModelScope.launch {
+            uiState = uiState.copy(isLoading = true, errorMessage = null)
+            authRepository.login(
+                LoginRequest(email = emailTrimmed, password = form.password)
+            ).onSuccess { response ->
+                uiState = uiState.copy(
+                    isLoading = false,
+                    currentUser = response.user,
+                    loginForm = LoginFormState()
+                )
+                onSuccess()
+            }.onFailure { err ->
+                uiState = uiState.copy(
+                    isLoading = false,
+                    errorMessage = err.message
+                )
+            }
+        }
     }
 
-    fun consumeRegisterSuccess() {
-        _uiState.update { it.copy(registerSuccess = false) }
+    fun register(onSuccess: () -> Unit) {
+        val form = uiState.registerForm
+        val namaTrimmed = form.nama.trim()
+        val emailTrimmed = form.email.trim()
+        val noHpTrimmed = form.noHp.trim()
+        val alamatTrimmed = form.alamat.trim()
+
+        val namaErr = when {
+            namaTrimmed.isEmpty() -> R.string.err_nama_required
+            namaTrimmed.length < MIN_NAME_LENGTH -> R.string.err_nama_short
+            else -> null
+        }
+        val emailErr = when {
+            emailTrimmed.isEmpty() -> R.string.err_email_required
+            !EMAIL_REGEX.matches(emailTrimmed) -> R.string.err_email_invalid
+            else -> null
+        }
+        val noHpErr = if (noHpTrimmed.isNotEmpty() && noHpTrimmed.length !in MIN_PHONE_DIGITS..MAX_PHONE_DIGITS) {
+            R.string.err_no_hp_invalid
+        } else {
+            null
+        }
+        val passwordErr = when {
+            form.password.isEmpty() -> R.string.err_password_required
+            form.password.length < MIN_PASSWORD_LENGTH -> R.string.err_password_short
+            else -> null
+        }
+        val confirmErr = if (form.konfirmasiPassword != form.password) {
+            R.string.err_password_mismatch
+        } else {
+            null
+        }
+
+        if (listOf(namaErr, emailErr, noHpErr, passwordErr, confirmErr).any { it != null }) {
+            uiState = uiState.copy(
+                registerForm = form.copy(
+                    namaErrorRes = namaErr,
+                    emailErrorRes = emailErr,
+                    noHpErrorRes = noHpErr,
+                    passwordErrorRes = passwordErr,
+                    konfirmasiPasswordErrorRes = confirmErr
+                )
+            )
+            return
+        }
+
+        viewModelScope.launch {
+            uiState = uiState.copy(isLoading = true, errorMessage = null, successMessage = null)
+            authRepository.register(
+                RegisterRequest(
+                    nama = namaTrimmed,
+                    email = emailTrimmed,
+                    password = form.password,
+                    noHp = noHpTrimmed.ifEmpty { null },
+                    alamat = alamatTrimmed.ifEmpty { null },
+                    role = form.role
+                )
+            ).onSuccess { response ->
+                uiState = uiState.copy(
+                    isLoading = false,
+                    successMessage = response.message,
+                    registerForm = RegisterFormState(),
+                    loginForm = LoginFormState(email = emailTrimmed)
+                )
+                onSuccess()
+            }.onFailure { err ->
+                uiState = uiState.copy(
+                    isLoading = false,
+                    errorMessage = err.message
+                )
+            }
+        }
+    }
+
+    fun isLoggedIn(): Boolean = authRepository.isLoggedIn()
+
+    companion object {
+        private val EMAIL_REGEX = Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
+        private const val MIN_NAME_LENGTH = 3
+        private const val MIN_PASSWORD_LENGTH = 8
+        private const val MIN_PHONE_DIGITS = 10
+        private const val MAX_PHONE_DIGITS = 15
     }
 }
