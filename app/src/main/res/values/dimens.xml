@@ -32,4 +32,7 @@
     <dimen name="icon_size_large">48dp</dimen>
     <dimen name="badge_corner">6dp</dimen>
     <dimen name="divider_thickness">1dp</dimen>
+
+    <dimen name="spacing_small">8dp</dimen>
+    <dimen name="card_corner_radius">12dp</dimen>
 </resources>
