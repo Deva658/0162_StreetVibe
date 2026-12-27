@@ -89,5 +89,24 @@
     <string name="dialog_seller_msg">Akunmu akan beralih menjadi Seller agar dapat mengelola etalase dan kategori produk. Lanjutkan?</string>
     <string name="info_seller_aktif">Akun Penjual Aktif</string>
     <string name="info_buyer_note">Ingin menjual pakaian preloved? Aktifkan mode Seller di bawah ini.</string>
+
+    <!-- Etalase Seller & Form Produk -->
+    <string name="title_etalase_seller">Etalase Seller</string>
+    <string name="title_tambah_produk">Tambah Produk</string>
+    <string name="title_edit_produk">Edit Produk</string>
+    <string name="label_nama_produk">Nama Produk</string>
+    <string name="label_kategori">Kategori</string>
+    <string name="label_harga">Harga (Rp)</string>
+    <string name="label_foto_produk">Foto Produk (maks. 2 MB)</string>
+    <string name="btn_pilih_foto">Pilih Foto dari Galeri</string>
+    <string name="btn_ganti_foto">Ganti Foto</string>
+    <string name="btn_kelola_kategori">Kelola Kategori</string>
+    <string name="title_kelola_kategori">Kelola Kategori</string>
+    <string name="label_nama_kategori">Nama Kategori</string>
+    <string name="label_deskripsi_kategori">Deskripsi Kategori</string>
+    <string name="empty_seller_products">Belum ada produk di etalasemu.</string>
+    <string name="err_harga_invalid">Harga harus berupa angka lebih dari 0</string>
+    <string name="err_foto_size">Ukuran foto maksimal 2 MB</string>
+    <string name="err_foto_format">Format foto harus JPG, JPEG, PNG, atau WEBP</string>
     
 </resources>
