@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -66,7 +67,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -141,13 +141,13 @@ fun HalamanHome(
                         Box(
                             modifier = Modifier
                                 .size(7.dp)
-                                .offsetY(-4.dp)
+                                .offset(y = (-4).dp)
                                 .clip(CircleShape)
                                 .background(AcidLime)
                         )
                     }
                     Text(
-                        text = "PRELOVED ARCHIVE",
+                        text = stringResource(R.string.home_subtitle_archive),
                         style = MaterialTheme.typography.labelSmall,
                         color = MutedGray,
                         letterSpacing = 1.5.sp,
@@ -391,14 +391,13 @@ fun HalamanHome(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MutedGray
                         )
-                        if (uiState.appliedFilter.activeCount > 0 || uiState.searchQuery.isNotBlank()) {
+                        if (
+                            uiState.appliedFilter.activeCount > 0 ||
+                            uiState.searchQuery.isNotBlank() ||
+                            uiState.selectedCategoryId != null
+                        ) {
                             Spacer(modifier = Modifier.height(spaceSmall))
-                            TextButton(
-                                onClick = {
-                                    viewModel.onClearSearch()
-                                    viewModel.resetFilters()
-                                }
-                            ) {
+                            TextButton(onClick = viewModel::resetFilters) {
                                 Text(stringResource(R.string.btn_reset), color = AcidLime)
                             }
                         }
@@ -421,7 +420,7 @@ fun HalamanHome(
                         // Judul Section
                         item(span = { GridItemSpan(2) }) {
                             Text(
-                                text = "Katalog Terbaru",
+                                text = stringResource(R.string.home_section_latest),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = PureWhite,
@@ -681,6 +680,10 @@ private fun ProductGridCard(
     onClick: () -> Unit
 ) {
     val imageUrl = resolveProductImageUrl(baseUrl, product.gambarUrl)
+    val isPrimeCondition = product.kondisi.equals("Like New", ignoreCase = true) ||
+            product.kondisi.equals("Very Good", ignoreCase = true)
+    val badgeBg = if (isPrimeCondition) EmeraldBg.copy(alpha = 0.92f) else GraphiteElevated.copy(alpha = 0.92f)
+    val badgeText = if (isPrimeCondition) EmeraldText else MutedGray
 
     Card(
         modifier = Modifier
@@ -697,8 +700,20 @@ private fun ProductGridCard(
                     .fillMaxWidth()
                     .height(145.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFFF3F4F6))
+                    .background(GraphiteElevated)
             ) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Image,
+                        contentDescription = null,
+                        tint = MutedGray,
+                        modifier = Modifier.size(36.dp)
+                    )
+                }
+
                 if (imageUrl != null) {
                     AsyncImage(
                         model = imageUrl,
@@ -706,24 +721,12 @@ private fun ProductGridCard(
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
                     )
-                } else {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Image,
-                            contentDescription = null,
-                            tint = MutedGray,
-                            modifier = Modifier.size(36.dp)
-                        )
-                    }
                 }
 
                 // Badge Kondisi di pojok kiri atas foto
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = EmeraldBg.copy(alpha = 0.92f),
+                    color = badgeBg,
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(7.dp)
@@ -732,7 +735,7 @@ private fun ProductGridCard(
                         text = product.kondisi,
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = EmeraldText,
+                        color = badgeText,
                         fontSize = 10.sp,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                     )
@@ -781,9 +784,6 @@ private fun ProductGridCard(
         }
     }
 }
-
-private fun Modifier.offsetY(offset: androidx.compose.ui.unit.Dp): Modifier =
-    this.padding(bottom = if (offset < 0.dp) (-offset) else 0.dp)
 
 private fun resolveProductImageUrl(baseUrl: String, path: String?): String? {
     if (path.isNullOrBlank()) return null
