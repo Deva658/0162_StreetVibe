@@ -1,5 +1,8 @@
 package com.example.streetvibe.view
 
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -69,6 +72,24 @@ fun HalamanEReceipt(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        bottomBar = {
+            if (receipt != null) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding()
+                        .padding(dimensionResource(R.dimen.padding_medium))
+                ) {
+                    OutlinedTextField(
+                        value = uiState.catatanInput,
+                        onValueChange = viewModel::onCatatanChange,
+                        label = { Text(stringResource(R.string.label_catatan)) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    TextButton(onClick = viewModel::saveCatatan) {
+                        Text(stringResource(if (uiState.catatanTersimpan) R.string.msg_catatan_tersimpan else R.string.btn_simpan_catatan))
+                    }
+                }
+            }
+        },
         topBar = {
             TopAppBar(
                 title = {
