@@ -1,11 +1,12 @@
 package com.example.streetvibe.view
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -29,6 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -52,10 +54,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
@@ -63,17 +67,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.core.content.FileProvider
 import coil.compose.AsyncImage
 import com.example.streetvibe.R
-import com.example.streetvibe.repositori.NetworkProductRepository
 import com.example.streetvibe.viewmodel.FormProdukViewModel
 import java.io.File
-import java.io.FileOutputStream
 
-private sealed interface ImagePickResult {
-    data class Success(val file: File, val mimeType: String) : ImagePickResult
-    data class Error(@get:StringRes val messageRes: Int) : ImagePickResult
-}
+private val ALLOWED_IMAGE_MIMES = setOf(
+    "image/jpeg",
+    "image/jpg",
+    "image/png",
+    "image/webp"
+)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -88,6 +93,10 @@ fun HalamanFormProduk(
     val snackbarHostState = remember { SnackbarHostState() }
     var categoryExpanded by remember { mutableStateOf(false) }
 
+    // Disimpan dengan rememberSaveable agar aman saat Activity recreate ketika kamera terbuka
+    var pendingCameraUriString by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingCameraFilePath by rememberSaveable { mutableStateOf<String?>(null) }
+
     val padMed = dimensionResource(R.dimen.padding_medium)
     val padSmall = dimensionResource(R.dimen.padding_small)
     val spaceTiny = dimensionResource(R.dimen.spacing_tiny)
@@ -98,10 +107,54 @@ fun HalamanFormProduk(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
-            when (val result = copyUriToValidatedTempFile(context, uri)) {
-                is ImagePickResult.Success -> viewModel.onImagePicked(result.file, result.mimeType)
-                is ImagePickResult.Error -> viewModel.onImagePickError(result.messageRes)
+            if (isAllowedImageMime(context, uri)) {
+                viewModel.onImageUriSelected(context, uri)
+            } else {
+                viewModel.onImagePickError(R.string.err_foto_format)
             }
+        }
+    }
+
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture()
+    ) { success ->
+        val savedUriString = pendingCameraUriString
+        val savedFilePath = pendingCameraFilePath
+        pendingCameraUriString = null
+        pendingCameraFilePath = null
+
+        if (success && savedUriString != null) {
+            val capturedFile = savedFilePath?.let(::File)
+            if (capturedFile != null && capturedFile.exists() && capturedFile.length() > 0L) {
+                viewModel.onImageUriSelected(context, Uri.parse(savedUriString))
+            } else {
+                runCatching { capturedFile?.delete() }
+                viewModel.onImagePickError(R.string.err_foto_format)
+            }
+        } else if (savedFilePath != null) {
+            runCatching { File(savedFilePath).delete() }
+        }
+    }
+
+    val launchCamera = {
+        runCatching {
+            val (tempFile, uri) = createCameraTempFileAndUri(context)
+            pendingCameraFilePath = tempFile.absolutePath
+            pendingCameraUriString = uri.toString()
+            cameraLauncher.launch(uri)
+        }.onFailure { err ->
+            pendingCameraFilePath?.let { runCatching { File(it).delete() } }
+            pendingCameraFilePath = null
+            pendingCameraUriString = null
+            val message = if (err is ActivityNotFoundException) {
+                context.getString(R.string.err_kamera_tidak_tersedia)
+            } else {
+                context.getString(
+                    R.string.err_kamera_gagal_buka,
+                    err.localizedMessage ?: context.getString(R.string.err_kamera_generic)
+                )
+            }
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -188,36 +241,45 @@ fun HalamanFormProduk(
                         .padding(padMed),
                     verticalArrangement = Arrangement.spacedBy(spaceSmall)
                 ) {
-                    // Area Foto Produk (Maks. 2 MB)
+                    // Area Foto Produk (dikompres otomatis <= 2 MB oleh ImageCompressor)
                     Text(
                         text = stringResource(R.string.label_foto_produk),
                         style = MaterialTheme.typography.labelLarge
                     )
-                    if (previewModel != null) {
-                        AsyncImage(
-                            model = previewModel,
-                            contentDescription = stringResource(R.string.label_foto_produk),
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(dimensionResource(R.dimen.image_height_preview))
-                                .clip(RoundedCornerShape(dimensionResource(R.dimen.card_corner_radius)))
-                        )
-                    } else {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(dimensionResource(R.dimen.image_height_preview))
-                                .clip(RoundedCornerShape(dimensionResource(R.dimen.card_corner_radius)))
-                                .background(MaterialTheme.colorScheme.surfaceVariant),
-                            contentAlignment = Alignment.Center
-                        ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(dimensionResource(R.dimen.image_height_preview))
+                            .clip(RoundedCornerShape(dimensionResource(R.dimen.card_corner_radius)))
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (previewModel != null) {
+                            AsyncImage(
+                                model = previewModel,
+                                contentDescription = stringResource(R.string.label_foto_produk),
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
                             Icon(
                                 imageVector = Icons.Default.Image,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(dimensionResource(R.dimen.icon_size_large))
                             )
+                        }
+                        if (uiState.isCompressingImage) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(Color.Black.copy(alpha = 0.45f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CircularProgressIndicator(
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
                         }
                     }
 
@@ -227,11 +289,33 @@ fun HalamanFormProduk(
                         horizontalArrangement = Arrangement.spacedBy(spaceSmall)
                     ) {
                         OutlinedButton(
+                            onClick = { launchCamera() },
+                            enabled = !uiState.isCompressingImage && !uiState.isSaving,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            if (uiState.isCompressingImage) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(dimensionResource(R.dimen.icon_size_small)),
+                                    strokeWidth = dimensionResource(R.dimen.divider_thickness) * 2
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Default.PhotoCamera,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(dimensionResource(R.dimen.icon_size_small))
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(padSmall))
+                            Text(text = stringResource(R.string.btn_kamera))
+                        }
+
+                        OutlinedButton(
                             onClick = {
                                 photoPickerLauncher.launch(
                                     arrayOf("image/jpeg", "image/png", "image/webp")
                                 )
                             },
+                            enabled = !uiState.isCompressingImage && !uiState.isSaving,
                             modifier = Modifier.weight(1f)
                         ) {
                             Icon(
@@ -240,18 +324,22 @@ fun HalamanFormProduk(
                                 modifier = Modifier.size(dimensionResource(R.dimen.icon_size_small))
                             )
                             Spacer(modifier = Modifier.width(padSmall))
-                            Text(
-                                text = stringResource(
-                                    if (previewModel == null) R.string.btn_pilih_foto else R.string.btn_ganti_foto
-                                )
-                            )
+                            Text(text = stringResource(R.string.btn_galeri))
                         }
-                        if (uiState.selectedImageFile != null) {
-                            TextButton(onClick = viewModel::clearPickedImage) {
+                    }
+
+                    if (uiState.selectedImageFile != null) {
+                        Box(modifier = Modifier.fillMaxWidth()) {
+                            TextButton(
+                                onClick = viewModel::clearPickedImage,
+                                enabled = !uiState.isCompressingImage && !uiState.isSaving,
+                                modifier = Modifier.align(Alignment.CenterEnd)
+                            ) {
                                 Text(stringResource(R.string.btn_hapus_foto))
                             }
                         }
                     }
+
                     uiState.fotoErrorRes?.let { resId ->
                         Text(
                             text = stringResource(resId),
@@ -456,7 +544,7 @@ fun HalamanFormProduk(
 
                     Button(
                         onClick = { viewModel.saveProduct(onSaveSuccess) },
-                        enabled = !uiState.isSaving,
+                        enabled = !uiState.isSaving && !uiState.isCompressingImage,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(dimensionResource(R.dimen.button_height))
@@ -479,54 +567,46 @@ fun HalamanFormProduk(
     }
 }
 
-private fun copyUriToValidatedTempFile(context: Context, uri: Uri): ImagePickResult {
-    val resolver = context.contentResolver
-    val detectedMime = resolver.getType(uri)?.lowercase() ?: guessMimeFromDisplayName(context, uri)
-    val allowedMimes = mapOf(
-        "image/jpeg" to "jpg",
-        "image/jpg" to "jpg",
-        "image/png" to "png",
-        "image/webp" to "webp"
-    )
-    val extension = allowedMimes[detectedMime] ?: return ImagePickResult.Error(R.string.err_foto_format)
-
-    val tempFile = File(context.cacheDir, "streetvibe_upload_${System.currentTimeMillis()}.$extension")
-    return try {
-        val inputStream = resolver.openInputStream(uri)
-            ?: return ImagePickResult.Error(R.string.err_foto_format)
-
-        inputStream.use { input ->
-            FileOutputStream(tempFile).use { output ->
-                val buffer = ByteArray(8 * 1024)
-                var totalBytes = 0L
-                while (true) {
-                    val read = input.read(buffer)
-                    if (read == -1) break
-                    totalBytes += read
-                    if (totalBytes > NetworkProductRepository.MAX_IMAGE_BYTES) {
-                        tempFile.delete()
-                        return ImagePickResult.Error(R.string.err_foto_size)
-                    }
-                    output.write(buffer, 0, read)
-                }
-            }
+private fun createCameraTempFileAndUri(context: Context): Pair<File, Uri> {
+    val cameraDir = File(context.cacheDir, "camera").apply {
+        if (!exists()) mkdirs()
+        // Bersihkan foto mentah sebelumnya agar cache tidak menumpuk
+        listFiles()?.forEach { file ->
+            runCatching { file.delete() }
         }
-        ImagePickResult.Success(file = tempFile, mimeType = detectedMime)
-    } catch (_: Exception) {
-        if (tempFile.exists()) tempFile.delete()
-        ImagePickResult.Error(R.string.err_foto_format)
     }
+    val tempFile = File.createTempFile("streetvibe_cam_", ".jpg", cameraDir)
+    val uri = FileProvider.getUriForFile(
+        context,
+        "${context.packageName}.fileprovider",
+        tempFile
+    )
+    return tempFile to uri
+}
+
+private fun isAllowedImageMime(context: Context, uri: Uri): Boolean {
+    val detectedMime = context.contentResolver.getType(uri)?.lowercase()
+        ?: guessMimeFromDisplayName(context, uri)
+    if (detectedMime.isBlank()) return true
+    return detectedMime in ALLOWED_IMAGE_MIMES
 }
 
 private fun guessMimeFromDisplayName(context: Context, uri: Uri): String {
     var displayName: String? = null
-    context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-        ?.use { cursor ->
+    runCatching {
+        context.contentResolver.query(
+            uri,
+            arrayOf(OpenableColumns.DISPLAY_NAME),
+            null,
+            null,
+            null
+        )?.use { cursor ->
             if (cursor.moveToFirst()) {
                 val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
                 if (idx >= 0) displayName = cursor.getString(idx)
             }
         }
+    }
     return when (displayName?.substringAfterLast('.', "")?.lowercase()) {
         "jpg", "jpeg" -> "image/jpeg"
         "png" -> "image/png"
