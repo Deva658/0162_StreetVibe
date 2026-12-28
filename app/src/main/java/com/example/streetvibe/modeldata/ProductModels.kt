@@ -16,7 +16,7 @@ data class ProductData(
     @SerialName("id_seller") val idSeller: Int,
     @SerialName("id_kategori") val idKategori: Int,
     @SerialName("nama_produk") val namaProduk: String,
-    val brand: String,
+    val brand: String = "Unbranded",
     val deskripsi: String? = null,
     val ukuran: String,
     val kondisi: String,
