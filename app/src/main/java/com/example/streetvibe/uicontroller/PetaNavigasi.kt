@@ -15,6 +15,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.streetvibe.R
+import com.example.streetvibe.StreetVibeApp
 import com.example.streetvibe.uicontroller.route.DestinasiCheckout
 import com.example.streetvibe.uicontroller.route.DestinasiDetailProduk
 import com.example.streetvibe.uicontroller.route.DestinasiDetailTransaksi
@@ -71,7 +73,26 @@ fun HostNavigasi(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val app = context.applicationContext as StreetVibeApp
     val authViewModel: AuthViewModel = viewModel(factory = PenyediaViewModel.Factory)
+
+    // Redirect otomatis ke Login jika refresh token ditolak server (401/403)
+    LaunchedEffect(app) {
+        app.container.sessionExpiredEvents.collect {
+            if (navController.currentDestination?.route != DestinasiLogin.route) {
+                authViewModel.clearMessages()
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.msg_session_expired),
+                    Toast.LENGTH_SHORT
+                ).show()
+                navController.navigate(DestinasiLogin.route) {
+                    popUpTo(0) { inclusive = true }
+                    launchSingleTop = true
+                }
+            }
+        }
+    }
 
     NavHost(
         navController = navController,
@@ -79,6 +100,9 @@ fun HostNavigasi(
         modifier = modifier
     ) {
         composable(DestinasiLogin.route) {
+            LaunchedEffect(Unit) {
+                authViewModel.clearMessages()
+            }
             HalamanLogin(
                 viewModel = authViewModel,
                 onLoginSuccess = {
@@ -88,6 +112,7 @@ fun HostNavigasi(
                     }
                 },
                 onNavigateToRegister = {
+                    authViewModel.clearMessages()
                     navController.navigate(DestinasiRegister.route)
                 }
             )
@@ -99,15 +124,17 @@ fun HostNavigasi(
                 onRegisterSuccess = {
                     Toast.makeText(
                         context,
-                        "Registrasi berhasil, silakan masuk",
+                        context.getString(R.string.msg_register_success),
                         Toast.LENGTH_SHORT
                     ).show()
+                    authViewModel.clearMessages()
                     navController.navigate(DestinasiLogin.route) {
                         popUpTo(DestinasiLogin.route) { inclusive = true }
                         launchSingleTop = true
                     }
                 },
                 onNavigateToLogin = {
+                    authViewModel.clearMessages()
                     navController.popBackStack()
                 }
             )
@@ -154,6 +181,12 @@ fun HostNavigasi(
             val profileViewModel: ProfileViewModel = viewModel(factory = PenyediaViewModel.Factory)
             HalamanProfil(
                 viewModel = profileViewModel,
+                onAccountDeleted = {
+                    authViewModel.clearMessages()
+                    navController.navigate(DestinasiLogin.route) {
+                        popUpTo(navController.graph.id) { inclusive = true }
+                    }
+                },
                 onNavigateBack = {
                     navController.popBackStack()
                 },
@@ -300,7 +333,7 @@ fun HostNavigasi(
                             .savedStateHandle["transactions_updated"] = true
                     }
                     navController.navigate("${DestinasiDetailTransaksi.route}/$idTransaksi") {
-                        popUpTo(DestinasiCheckout.routeWithArgs) { inclusive = true }
+                        popUpTo(DestinasiDetailProduk.routeWithArgs) { inclusive = true }
                         launchSingleTop = true
                     }
                 }
