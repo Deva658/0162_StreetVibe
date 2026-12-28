@@ -121,5 +121,6 @@ data class LocalEReceipt(
     val statusTransaksi: String,
     val totalHarga: Double,
     val items: List<LocalEReceiptItem>,
-    val savedAt: Long
+    val savedAt: Long,
+    val catatan: String = ""
 )
