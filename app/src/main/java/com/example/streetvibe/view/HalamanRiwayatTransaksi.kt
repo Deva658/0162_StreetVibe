@@ -1,5 +1,6 @@
 package com.example.streetvibe.view
 
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -135,6 +136,14 @@ fun HalamanRiwayatTransaksi(
             }
 
             if (uiState.selectedTab == 0) {
+                OutlinedTextField(
+                    value = uiState.searchQuery,
+                    onValueChange = viewModel::onSearchChange,
+                    placeholder = { Text(stringResource(R.string.hint_cari_pesanan)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = padMed)
+                )
+
                 // Chip Filter Status
                 Row(
                     modifier = Modifier
@@ -182,7 +191,7 @@ fun HalamanRiwayatTransaksi(
                                 style = MaterialTheme.typography.bodyMedium
                             )
                             Spacer(modifier = Modifier.height(spaceMed))
-                            Button(onClick = viewModel::loadTransactions) {
+                            Button(onClick = { viewModel.loadTransactions() }) {
                                 Text(stringResource(R.string.retry))
                             }
                         }
@@ -210,10 +219,17 @@ fun HalamanRiwayatTransaksi(
                             modifier = Modifier.fillMaxSize()
                         ) {
                             items(uiState.displayedTransactions, key = { it.idTransaksi }) { tx ->
-                                TransactionSummaryCard(
-                                    tx = tx,
-                                    onClick = { onTransactionClick(tx.idTransaksi) }
-                                )
+                                Column {
+                                    TransactionSummaryCard(
+                                        tx = tx,
+                                        onClick = { onTransactionClick(tx.idTransaksi) }
+                                    )
+                                    if (tx.statusTransaksi.equals("Dibatalkan", ignoreCase = true)) {
+                                        TextButton(onClick = { viewModel.requestDeleteOrder(tx.idTransaksi) }) {
+                                            Text(stringResource(R.string.btn_hapus_pesanan))
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -248,7 +264,16 @@ fun HalamanRiwayatTransaksi(
                         verticalArrangement = Arrangement.spacedBy(spaceMed),
                         modifier = Modifier.fillMaxSize()
                     ) {
-                        items(uiState.localReceipts, key = { it.kodeStruk }) { receipt ->
+                        item {
+                            OutlinedTextField(
+                                value = uiState.receiptQuery,
+                                onValueChange = viewModel::onReceiptQueryChange,
+                                placeholder = { Text(stringResource(R.string.hint_cari_receipt)) },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                        items(uiState.displayedReceipts, key = { it.kodeStruk }) { receipt ->
                             LocalReceiptArchiveCard(
                                 receipt = receipt,
                                 onOpenClick = { onOpenReceipt(receipt.kodeStruk) },
@@ -259,6 +284,22 @@ fun HalamanRiwayatTransaksi(
                 }
             }
         }
+    }
+
+    if (uiState.orderPendingDelete != null) {
+        AlertDialog(
+            onDismissRequest = { viewModel.requestDeleteOrder(null) },
+            title = { Text(stringResource(R.string.btn_hapus_pesanan)) },
+            text = { Text(stringResource(R.string.dialog_hapus_pesanan_msg)) },
+            confirmButton = {
+                Button(onClick = viewModel::confirmDeleteOrder) { Text(stringResource(R.string.btn_ya)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.requestDeleteOrder(null) }) {
+                    Text(stringResource(R.string.btn_batal))
+                }
+            }
+        )
     }
 
     if (uiState.receiptPendingDelete != null) {
