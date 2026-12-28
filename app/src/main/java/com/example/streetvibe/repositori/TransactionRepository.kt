@@ -14,7 +14,8 @@ import java.io.IOException
 
 interface TransactionRepository {
     suspend fun createTransaction(request: CreateTransactionRequest): Result<TransactionDetailResponse>
-    suspend fun getTransactions(status: String? = null): Result<List<TransactionSummaryData>>
+    suspend fun getTransactions(status: String? = null, search: String? = null): Result<List<TransactionSummaryData>>
+    suspend fun deleteTransaction(id: Int): Result<String>
     suspend fun getTransactionById(id: Int): Result<TransactionDetailResponse>
     suspend fun updateTransactionStatus(
         id: Int,
@@ -49,15 +50,25 @@ class NetworkTransactionRepository(
         }
     }
 
-    override suspend fun getTransactions(status: String?): Result<List<TransactionSummaryData>> {
+    override suspend fun getTransactions(status: String?, search: String?): Result<List<TransactionSummaryData>> {
         return try {
-            Result.success(apiService.getTransactions(status))
+            Result.success(apiService.getTransactions(status, search))
         } catch (e: HttpException) {
             Result.failure(Exception(parseHttpError(e, "Gagal memuat riwayat transaksi")))
         } catch (e: IOException) {
             Result.failure(Exception("Gagal terhubung ke server API"))
         } catch (e: Exception) {
             Result.failure(Exception(e.message ?: "Terjadi kesalahan"))
+        }
+    }
+
+    override suspend fun deleteTransaction(id: Int): Result<String> {
+        return try {
+            Result.success(apiService.deleteTransaction(id).message)
+        } catch (e: HttpException) {
+            Result.failure(Exception(parseHttpError(e, "Gagal menghapus pesanan")))
+        } catch (e: IOException) {
+            Result.failure(Exception("Gagal terhubung ke server API"))
         }
     }
 
