@@ -57,6 +57,7 @@ import com.example.streetvibe.viewmodel.ProfileViewModel
 fun HalamanProfil(
     viewModel: ProfileViewModel,
     onNavigateBack: () -> Unit,
+    onAccountDeleted: () -> Unit,
     onProfileChanged: () -> Unit,
     onNavigateToSeller: (() -> Unit)? = null,
     modifier: Modifier = Modifier
@@ -93,6 +94,14 @@ fun HalamanProfil(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.kembali)
                         )
+                    }
+                },
+                actions = {
+                    TextButton(onClick = { viewModel.showSearch(true) }) {
+                        Text(stringResource(R.string.btn_cari_penjual))
+                    }
+                    TextButton(onClick = { viewModel.showDelete(true) }) {
+                        Text(stringResource(R.string.btn_hapus_akun), color = MaterialTheme.colorScheme.error)
                     }
                 }
             )
@@ -354,6 +363,47 @@ fun HalamanProfil(
                 }
             }
         }
+    }
+
+    if (uiState.showSearchDialog) {
+        AlertDialog(
+            onDismissRequest = { viewModel.showSearch(false) },
+            title = { Text(stringResource(R.string.btn_cari_penjual)) },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = uiState.sellerQuery,
+                        onValueChange = viewModel::onSellerQueryChange,
+                        label = { Text(stringResource(R.string.label_nama)) },
+                        singleLine = true
+                    )
+                    uiState.sellers.take(5).forEach { Text("${it.nama} - ${it.alamat}") }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { viewModel.showSearch(false) }) {
+                    Text(stringResource(R.string.kembali))
+                }
+            }
+        )
+    }
+
+    if (uiState.showDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = { viewModel.showDelete(false) },
+            title = { Text(stringResource(R.string.btn_hapus_akun)) },
+            text = { Text(stringResource(R.string.dialog_hapus_akun_msg)) },
+            confirmButton = {
+                Button(onClick = { viewModel.deleteAccount(onAccountDeleted) }) {
+                    Text(stringResource(R.string.btn_ya))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.showDelete(false) }) {
+                    Text(stringResource(R.string.btn_batal))
+                }
+            }
+        )
     }
 
     if (uiState.showSellerDialog) {
