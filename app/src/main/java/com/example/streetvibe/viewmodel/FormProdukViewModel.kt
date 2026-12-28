@@ -1,5 +1,7 @@
 package com.example.streetvibe.viewmodel
 
+import android.content.Context
+import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -9,8 +11,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.streetvibe.R
 import com.example.streetvibe.modeldata.CategoryData
+import com.example.streetvibe.repositori.ImageCompressor
 import com.example.streetvibe.repositori.ProductRepository
 import com.example.streetvibe.uicontroller.route.DestinasiFormProduk
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -28,6 +34,7 @@ data class FormProdukUiState(
     val existingImageUrl: String? = null,
     val selectedImageFile: File? = null,
     val selectedImageMimeType: String? = null,
+    val isCompressingImage: Boolean = false,
     @get:StringRes val namaErrorRes: Int? = null,
     @get:StringRes val brandErrorRes: Int? = null,
     @get:StringRes val categoryErrorRes: Int? = null,
@@ -48,6 +55,7 @@ class FormProdukViewModel(
 
     private val idProduk: Int = savedStateHandle.get<Int>(DestinasiFormProduk.itemIdArg) ?: 0
     val isEditMode: Boolean = idProduk > 0
+    private var compressJob: Job? = null
 
     var uiState by mutableStateOf(FormProdukUiState(isEditMode = isEditMode))
         private set
@@ -135,13 +143,54 @@ class FormProdukViewModel(
         uiState = uiState.copy(status = value)
     }
 
+    fun onImageUriSelected(context: Context, uri: Uri) {
+        val appContext = context.applicationContext
+        compressJob?.cancel()
+        uiState = uiState.copy(
+            isCompressingImage = true,
+            fotoErrorRes = null
+        )
+
+        compressJob = viewModelScope.launch {
+            try {
+                val fileKompres = ImageCompressor.kompresKeFile(appContext, uri)
+                if (!isActive) {
+                    cleanupTempFile(fileKompres)
+                    return@launch
+                }
+                val previousFile = uiState.selectedImageFile
+                uiState = uiState.copy(
+                    selectedImageFile = fileKompres,
+                    selectedImageMimeType = "image/jpeg",
+                    isCompressingImage = false,
+                    fotoErrorRes = null
+                )
+                if (previousFile != fileKompres) {
+                    cleanupTempFile(previousFile)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                uiState = uiState.copy(
+                    isCompressingImage = false,
+                    snackbarMessage = e.message ?: appContext.getString(R.string.err_gambar_proses)
+                )
+            }
+        }
+    }
+
     fun onImagePicked(file: File, mimeType: String) {
-        cleanupTempFile(uiState.selectedImageFile)
+        compressJob?.cancel()
+        val previousFile = uiState.selectedImageFile
         uiState = uiState.copy(
             selectedImageFile = file,
             selectedImageMimeType = mimeType,
+            isCompressingImage = false,
             fotoErrorRes = null
         )
+        if (previousFile != file) {
+            cleanupTempFile(previousFile)
+        }
     }
 
     fun onImagePickError(@StringRes errorRes: Int) {
@@ -149,12 +198,15 @@ class FormProdukViewModel(
     }
 
     fun clearPickedImage() {
-        cleanupTempFile(uiState.selectedImageFile)
+        compressJob?.cancel()
+        val previousFile = uiState.selectedImageFile
         uiState = uiState.copy(
             selectedImageFile = null,
             selectedImageMimeType = null,
+            isCompressingImage = false,
             fotoErrorRes = null
         )
+        cleanupTempFile(previousFile)
     }
 
     fun clearSnackbar() {
@@ -162,6 +214,8 @@ class FormProdukViewModel(
     }
 
     fun saveProduct(onSuccess: (String) -> Unit) {
+        if (uiState.isSaving || uiState.isCompressingImage) return
+
         val namaTrimmed = uiState.namaProduk.trim()
         val brandTrimmed = uiState.brand.trim()
         val ukuranTrimmed = uiState.ukuran.trim()
@@ -219,12 +273,13 @@ class FormProdukViewModel(
             }
 
             result.onSuccess { response ->
-                cleanupTempFile(uiState.selectedImageFile)
+                val uploadedFile = uiState.selectedImageFile
                 uiState = uiState.copy(
                     isSaving = false,
                     selectedImageFile = null,
                     selectedImageMimeType = null
                 )
+                cleanupTempFile(uploadedFile)
                 onSuccess(response.message)
             }.onFailure { err ->
                 uiState = uiState.copy(
@@ -236,6 +291,7 @@ class FormProdukViewModel(
     }
 
     override fun onCleared() {
+        compressJob?.cancel()
         cleanupTempFile(uiState.selectedImageFile)
         super.onCleared()
     }
