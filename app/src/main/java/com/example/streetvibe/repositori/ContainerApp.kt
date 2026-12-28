@@ -1,10 +1,15 @@
 package com.example.streetvibe.repositori
 
 import android.content.Context
+import com.example.streetvibe.BuildConfig
 import com.example.streetvibe.apiservice.AuthInterceptor
 import com.example.streetvibe.apiservice.StreetVibeApiService
 import com.example.streetvibe.apiservice.TokenAuthenticator
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -18,11 +23,18 @@ interface ContainerApp {
     val authRepository: AuthRepository
     val productRepository: ProductRepository
     val transactionRepository: TransactionRepository
+    val sessionExpiredEvents: SharedFlow<Unit>
 }
 
 class DefaultContainerApp(context: Context) : ContainerApp {
 
     override val baseUrl: String = "http://10.0.2.2:3000/"
+
+    private val _sessionExpiredEvents = MutableSharedFlow<Unit>(
+        extraBufferCapacity = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST
+    )
+    override val sessionExpiredEvents: SharedFlow<Unit> = _sessionExpiredEvents.asSharedFlow()
 
     private val json: Json = Json {
         ignoreUnknownKeys = true
@@ -35,7 +47,12 @@ class DefaultContainerApp(context: Context) : ContainerApp {
     }
 
     private val loggingInterceptor = HttpLoggingInterceptor().apply {
-        level = HttpLoggingInterceptor.Level.BODY
+        level = if (BuildConfig.DEBUG) {
+            HttpLoggingInterceptor.Level.BODY
+        } else {
+            HttpLoggingInterceptor.Level.NONE
+        }
+        redactHeader("Authorization")
     }
 
     private val bareClient: OkHttpClient by lazy {
@@ -57,7 +74,10 @@ class DefaultContainerApp(context: Context) : ContainerApp {
                     baseUrl = baseUrl,
                     fileStorageHelper = fileStorageHelper,
                     bareClient = bareClient,
-                    json = json
+                    json = json,
+                    onSessionExpired = {
+                        _sessionExpiredEvents.tryEmit(Unit)
+                    }
                 )
             )
             .addInterceptor(loggingInterceptor)
