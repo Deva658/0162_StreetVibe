@@ -48,7 +48,8 @@ class TokenAuthenticator(
     private val baseUrl: String,
     private val fileStorageHelper: FileStorageHelper,
     private val bareClient: OkHttpClient,
-    private val json: Json
+    private val json: Json,
+    private val onSessionExpired: () -> Unit = {}
 ) : Authenticator {
 
     @Synchronized
@@ -63,7 +64,8 @@ class TokenAuthenticator(
             return null
         }
 
-        val refreshToken = fileStorageHelper.getRefreshToken() ?: return null
+        val refreshToken = fileStorageHelper.getRefreshToken()?.takeIf { it.isNotBlank() }
+            ?: return null
         val currentAccessToken = fileStorageHelper.getAccessToken()
         val failedHeader = response.request.header("Authorization")
 
@@ -83,15 +85,14 @@ class TokenAuthenticator(
         return try {
             bareClient.newCall(refreshRequest).execute().use { refreshResponse ->
                 if (!refreshResponse.isSuccessful) {
-                    fileStorageHelper.clearSession()
+                    if (refreshResponse.code == 401 || refreshResponse.code == 403) {
+                        fileStorageHelper.clearSession()
+                        onSessionExpired()
+                    }
                     return null
                 }
 
-                val responseBody = refreshResponse.body?.string() ?: run {
-                    fileStorageHelper.clearSession()
-                    return null
-                }
-
+                val responseBody = refreshResponse.body?.string() ?: return null
                 val parsed = json.decodeFromString<RefreshResponse>(responseBody)
                 fileStorageHelper.updateAccessToken(parsed.accessToken)
 
