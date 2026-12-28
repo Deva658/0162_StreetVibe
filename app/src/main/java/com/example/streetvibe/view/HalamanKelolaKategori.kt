@@ -72,7 +72,7 @@ fun HalamanKelolaKategori(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        topBar = {
+        topBar = { Column {
             TopAppBar(
                 title = {
                     Text(
@@ -89,7 +89,14 @@ fun HalamanKelolaKategori(
                     }
                 }
             )
-        },
+            OutlinedTextField(
+                value = uiState.searchQuery,
+                onValueChange = viewModel::onSearchChange,
+                placeholder = { Text(stringResource(R.string.hint_cari_kategori)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = padMed)
+            )
+        } },
         floatingActionButton = {
             FloatingActionButton(onClick = viewModel::openAddDialog) {
                 Icon(
@@ -130,7 +137,7 @@ fun HalamanKelolaKategori(
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Spacer(modifier = Modifier.height(spaceMed))
-                    Button(onClick = viewModel::loadCategories) {
+                    Button(onClick = { viewModel.loadCategories() }) {
                         Text(stringResource(R.string.retry))
                     }
                 }
