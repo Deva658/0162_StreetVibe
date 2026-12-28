@@ -5,11 +5,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import com.example.streetvibe.ui.theme.StreetvibeTheme
 import com.example.streetvibe.uicontroller.StreetVibeNavApp
+import com.example.streetvibe.uicontroller.route.DestinasiHome
 import com.example.streetvibe.uicontroller.route.DestinasiLogin
 
 class MainActivity : ComponentActivity() {
@@ -18,16 +19,21 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         val app = application as StreetVibeApp
-        if (savedInstanceState == null) {
-            app.container.fileStorageHelper.clearSession()
+        val startDestination = if (app.container.fileStorageHelper.isLoggedIn()) {
+            DestinasiHome.route
+        } else {
+            DestinasiLogin.route
         }
 
         setContent {
             StreetvibeTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background
+                ) {
                     StreetVibeNavApp(
-                        startDestination = DestinasiLogin.route,
-                        modifier = Modifier.padding(innerPadding)
+                        startDestination = startDestination,
+                        modifier = Modifier.fillMaxSize()
                     )
                 }
             }
