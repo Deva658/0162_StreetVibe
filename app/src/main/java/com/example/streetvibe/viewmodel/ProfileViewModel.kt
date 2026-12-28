@@ -1,5 +1,6 @@
 package com.example.streetvibe.viewmodel
 
+import com.example.streetvibe.modeldata.SellerData
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,7 +25,11 @@ data class ProfileUiState(
     val isSaving: Boolean = false,
     val showSellerDialog: Boolean = false,
     val loadErrorMessage: String? = null,
-    val snackbarMessage: String? = null
+    val snackbarMessage: String? = null,
+    val showSearchDialog: Boolean = false,
+    val showDeleteDialog: Boolean = false,
+    val sellerQuery: String = "",
+    val sellers: List<SellerData> = emptyList()
 )
 
 class ProfileViewModel(
@@ -46,6 +51,33 @@ class ProfileViewModel(
 
     init {
         loadProfile()
+    }
+
+    fun showSearch(show: Boolean) {
+        uiState = uiState.copy(showSearchDialog = show, sellerQuery = "", sellers = emptyList())
+        if (show) onSellerQueryChange("")
+    }
+
+    fun onSellerQueryChange(value: String) {
+        uiState = uiState.copy(sellerQuery = value)
+        viewModelScope.launch {
+            authRepository.searchSellers(value.trim())
+                .onSuccess { if (uiState.sellerQuery == value) uiState = uiState.copy(sellers = it) }
+                .onFailure { uiState = uiState.copy(snackbarMessage = it.message) }
+        }
+    }
+
+    fun showDelete(show: Boolean) {
+        uiState = uiState.copy(showDeleteDialog = show)
+    }
+
+    fun deleteAccount(onDeleted: () -> Unit) {
+        showDelete(false)
+        viewModelScope.launch {
+            authRepository.deleteAccount()
+                .onSuccess { onDeleted() }
+                .onFailure { uiState = uiState.copy(snackbarMessage = it.message) }
+        }
     }
 
     fun loadProfile() {
