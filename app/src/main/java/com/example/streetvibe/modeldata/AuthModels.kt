@@ -76,3 +76,6 @@ data class RefreshResponse(
 data class MessageResponse(
     val message: String
 )
+
+@Serializable
+data class SellerData(val nama: String, val alamat: String)
