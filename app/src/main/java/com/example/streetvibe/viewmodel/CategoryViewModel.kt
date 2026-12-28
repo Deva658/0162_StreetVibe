@@ -1,5 +1,8 @@
 package com.example.streetvibe.viewmodel
 
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.Job
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,7 +25,8 @@ data class CategoryUiState(
     val namaInput: String = "",
     val deskripsiInput: String = "",
     @get:StringRes val namaErrorRes: Int? = null,
-    val categoryPendingDelete: CategoryData? = null
+    val categoryPendingDelete: CategoryData? = null,
+    val searchQuery: String = ""
 )
 
 class CategoryViewModel(
@@ -36,10 +40,20 @@ class CategoryViewModel(
         loadCategories()
     }
 
-    fun loadCategories() {
-        viewModelScope.launch {
-            uiState = uiState.copy(isLoading = true, loadErrorMessage = null)
-            productRepository.getCategories()
+    private var searchJob: Job? = null
+
+    fun onSearchChange(value: String) {
+        uiState = uiState.copy(searchQuery = value)
+        loadCategories(delayMillis = 400)
+    }
+
+    fun loadCategories(delayMillis: Long = 0) {
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch {
+            delay(delayMillis)
+            uiState = uiState.copy(isLoading = delayMillis == 0L, loadErrorMessage = null)
+            productRepository.getCategories(uiState.searchQuery.trim().ifEmpty { null })
+                .also { ensureActive() }
                 .onSuccess { list ->
                     uiState = uiState.copy(
                         isLoading = false,
