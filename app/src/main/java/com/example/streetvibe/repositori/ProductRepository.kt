@@ -7,6 +7,7 @@ import com.example.streetvibe.modeldata.CategoryResponse
 import com.example.streetvibe.modeldata.MessageResponse
 import com.example.streetvibe.modeldata.ProductData
 import com.example.streetvibe.modeldata.ProductMutationResponse
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
@@ -19,7 +20,7 @@ import java.io.File
 import java.io.IOException
 
 interface ProductRepository {
-    suspend fun getCategories(): Result<List<CategoryData>>
+    suspend fun getCategories(search: String? = null): Result<List<CategoryData>>
     suspend fun createCategory(namaKategori: String, deskripsi: String?): Result<CategoryResponse>
     suspend fun updateCategory(id: Int, namaKategori: String, deskripsi: String?): Result<CategoryResponse>
     suspend fun deleteCategory(id: Int): Result<MessageResponse>
@@ -71,13 +72,15 @@ class NetworkProductRepository(
     private val json: Json
 ) : ProductRepository {
 
-    override suspend fun getCategories(): Result<List<CategoryData>> {
+    override suspend fun getCategories(search: String?): Result<List<CategoryData>> {
         return try {
-            Result.success(apiService.getCategories())
+            Result.success(apiService.getCategories(search))
         } catch (e: HttpException) {
             Result.failure(Exception(parseHttpError(e, "Gagal memuat kategori")))
         } catch (e: IOException) {
             Result.failure(Exception("Gagal terhubung ke server API"))
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(Exception(e.message ?: "Terjadi kesalahan"))
         }
@@ -100,6 +103,8 @@ class NetworkProductRepository(
             Result.failure(Exception(parseHttpError(e, "Gagal menambahkan kategori")))
         } catch (e: IOException) {
             Result.failure(Exception("Gagal terhubung ke server API"))
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(Exception(e.message ?: "Terjadi kesalahan"))
         }
@@ -124,6 +129,8 @@ class NetworkProductRepository(
             Result.failure(Exception(parseHttpError(e, "Gagal memperbarui kategori")))
         } catch (e: IOException) {
             Result.failure(Exception("Gagal terhubung ke server API"))
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(Exception(e.message ?: "Terjadi kesalahan"))
         }
@@ -136,6 +143,8 @@ class NetworkProductRepository(
             Result.failure(Exception(parseHttpError(e, "Gagal menghapus kategori")))
         } catch (e: IOException) {
             Result.failure(Exception("Gagal terhubung ke server API"))
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(Exception(e.message ?: "Terjadi kesalahan"))
         }
@@ -158,16 +167,20 @@ class NetworkProductRepository(
                     search = search,
                     ukuran = ukuran,
                     kondisi = kondisi,
-                    minHarga = minHarga,
-                    maxHarga = maxHarga,
+                    minHarga = toQueryPriceLong(minHarga, "Harga minimum"),
+                    maxHarga = toQueryPriceLong(maxHarga, "Harga maksimum"),
                     status = status,
                     idSeller = idSeller
                 )
             )
+        } catch (e: IllegalArgumentException) {
+            Result.failure(e)
         } catch (e: HttpException) {
             Result.failure(Exception(parseHttpError(e, "Gagal memuat katalog produk")))
         } catch (e: IOException) {
             Result.failure(Exception("Gagal terhubung ke server API"))
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(Exception(e.message ?: "Terjadi kesalahan"))
         }
@@ -180,6 +193,8 @@ class NetworkProductRepository(
             Result.failure(Exception(parseHttpError(e, "Produk tidak ditemukan")))
         } catch (e: IOException) {
             Result.failure(Exception("Gagal terhubung ke server API"))
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(Exception(e.message ?: "Terjadi kesalahan"))
         }
@@ -206,7 +221,7 @@ class NetworkProductRepository(
                     deskripsi = deskripsi?.trim()?.takeIf { it.isNotEmpty() }?.toPlainPart(),
                     ukuran = ukuran.trim().toPlainPart(),
                     kondisi = kondisi.toPlainPart(),
-                    harga = harga.toString().toPlainPart(),
+                    harga = toHargaLongString(harga).toPlainPart(),
                     gambar = imagePart
                 )
             )
@@ -216,6 +231,8 @@ class NetworkProductRepository(
             Result.failure(Exception(parseHttpError(e, "Gagal menambahkan produk")))
         } catch (e: IOException) {
             Result.failure(Exception("Gagal terhubung ke server API"))
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(Exception(e.message ?: "Terjadi kesalahan"))
         }
@@ -245,7 +262,7 @@ class NetworkProductRepository(
                     deskripsi = deskripsi?.trim()?.toPlainPart(),
                     ukuran = ukuran?.trim()?.toPlainPart(),
                     kondisi = kondisi?.toPlainPart(),
-                    harga = harga?.toString()?.toPlainPart(),
+                    harga = harga?.let { toHargaLongString(it).toPlainPart() },
                     status = status?.toPlainPart(),
                     gambar = imagePart
                 )
@@ -256,6 +273,8 @@ class NetworkProductRepository(
             Result.failure(Exception(parseHttpError(e, "Gagal memperbarui produk")))
         } catch (e: IOException) {
             Result.failure(Exception("Gagal terhubung ke server API"))
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(Exception(e.message ?: "Terjadi kesalahan"))
         }
@@ -268,6 +287,8 @@ class NetworkProductRepository(
             Result.failure(Exception(parseHttpError(e, "Gagal menghapus produk")))
         } catch (e: IOException) {
             Result.failure(Exception("Gagal terhubung ke server API"))
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(Exception(e.message ?: "Terjadi kesalahan"))
         }
@@ -299,6 +320,27 @@ class NetworkProductRepository(
         } catch (_: Exception) {
             fallback
         }
+    }
+
+    private fun toHargaLongString(harga: Double): String {
+        if (!harga.isFinite() || harga <= 0.0 || harga > Int.MAX_VALUE.toDouble()) {
+            throw IllegalArgumentException("Harga harus antara Rp 1 sampai Rp 2.147.483.647")
+        }
+        if (harga % 1.0 != 0.0) {
+            throw IllegalArgumentException("Harga harus berupa bilangan bulat tanpa desimal")
+        }
+        return harga.toLong().toString()
+    }
+
+    private fun toQueryPriceLong(value: Double?, label: String): Long? {
+        if (value == null) return null
+        if (!value.isFinite() || value < 0.0 || value > Int.MAX_VALUE.toDouble()) {
+            throw IllegalArgumentException("$label harus antara Rp 0 sampai Rp 2.147.483.647")
+        }
+        if (value % 1.0 != 0.0) {
+            throw IllegalArgumentException("$label harus berupa bilangan bulat tanpa desimal")
+        }
+        return value.toLong()
     }
 
     companion object {
