@@ -8,6 +8,7 @@ import android.graphics.Color
 import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
+import com.example.streetvibe.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
@@ -37,61 +38,79 @@ object ImageCompressor {
         awalanNama: String = "streetvibe_img"
     ): File = withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
-
-        val ukuranAsli = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        resolver.openInputStream(uri)?.use { stream ->
-            BitmapFactory.decodeStream(stream, null, ukuranAsli)
-        } ?: error("Tidak dapat membuka file gambar dari galeri.")
-
-        require(ukuranAsli.outWidth > 0 && ukuranAsli.outHeight > 0) {
-            "File yang dipilih bukan gambar yang valid."
-        }
-
-        val opsiDecode = BitmapFactory.Options().apply {
-            inSampleSize = hitungFaktorPerkecil(
-                lebar = ukuranAsli.outWidth,
-                tinggi = ukuranAsli.outHeight,
-                batasSisi = SISI_MAKS_AWAL
-            )
-            inPreferredConfig = Bitmap.Config.ARGB_8888
-        }
-
-        var bitmapAktif = resolver.openInputStream(uri)?.use { stream ->
-            BitmapFactory.decodeStream(stream, null, opsiDecode)
-        } ?: error("Gagal memproses data gambar.")
+        val tempInput = File.createTempFile("streetvibe_raw_", ".tmp", context.cacheDir)
 
         try {
-            val orientasi = runCatching {
-                resolver.openInputStream(uri)?.use { stream ->
-                    ExifInterface(stream).getAttributeInt(
+            // 1. Salin URI satu kali ke file sementara agar aman untuk semua sumber (Kamera/Galeri/Downloads)
+            val inputStream = resolver.openInputStream(uri)
+                ?: error(context.getString(R.string.err_gambar_buka))
+            inputStream.use { input ->
+                tempInput.outputStream().use { output ->
+                    input.copyTo(output)
+                }
+            }
+
+            require(tempInput.length() > 0L) {
+                context.getString(R.string.err_gambar_kosong)
+            }
+
+            // 2. Baca dimensi gambar (decodeFile sengaja mengembalikan null saat inJustDecodeBounds = true)
+            val ukuranAsli = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(tempInput.absolutePath, ukuranAsli)
+
+            require(ukuranAsli.outWidth > 0 && ukuranAsli.outHeight > 0) {
+                context.getString(R.string.err_gambar_tidak_valid)
+            }
+
+            // 3. Decode bitmap sesuai faktor perkecil awal
+            val opsiDecode = BitmapFactory.Options().apply {
+                inSampleSize = hitungFaktorPerkecil(
+                    lebar = ukuranAsli.outWidth,
+                    tinggi = ukuranAsli.outHeight,
+                    batasSisi = SISI_MAKS_AWAL
+                )
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+            }
+
+            var bitmapAktif = BitmapFactory.decodeFile(tempInput.absolutePath, opsiDecode)
+                ?: error(context.getString(R.string.err_gambar_proses))
+
+            try {
+                val orientasi = runCatching {
+                    ExifInterface(tempInput.absolutePath).getAttributeInt(
                         ExifInterface.TAG_ORIENTATION,
                         ExifInterface.ORIENTATION_NORMAL
                     )
+                }.getOrNull() ?: ExifInterface.ORIENTATION_NORMAL
+
+                bitmapAktif = putarSesuaiExif(bitmapAktif, orientasi)
+                bitmapAktif = perkecilJikaPerlu(bitmapAktif, SISI_MAKS_AWAL)
+                bitmapAktif = ubahLatarTransparanKePutih(bitmapAktif)
+
+                val hasilByte = perkecilSampaiMuat(
+                    awal = bitmapAktif,
+                    pesanMelebihiBatas = context.getString(R.string.err_gambar_melebihi_batas)
+                )
+                val fileTujuan = File(
+                    context.cacheDir,
+                    "${awalanNama}_${System.currentTimeMillis()}.jpg"
+                )
+                fileTujuan.writeBytes(hasilByte)
+                fileTujuan
+            } finally {
+                if (!bitmapAktif.isRecycled) {
+                    bitmapAktif.recycle()
                 }
-            }.getOrNull() ?: ExifInterface.ORIENTATION_NORMAL
-
-            bitmapAktif = putarSesuaiExif(bitmapAktif, orientasi)
-            bitmapAktif = perkecilJikaPerlu(bitmapAktif, SISI_MAKS_AWAL)
-            bitmapAktif = ubahLatarTransparanKePutih(bitmapAktif)
-
-            val hasilByte = perkecilSampaiMuat(bitmapAktif)
-            val fileTujuan = File(
-                context.cacheDir,
-                "${awalanNama}_${System.currentTimeMillis()}.jpg"
-            )
-            fileTujuan.writeBytes(hasilByte)
-            fileTujuan
-        } finally {
-            if (!bitmapAktif.isRecycled) {
-                bitmapAktif.recycle()
             }
+        } finally {
+            runCatching { tempInput.delete() }
         }
     }
 
     /**
      * Menghasilkan MultipartBody.Part untuk Retrofit sekaligus referensi File sementara
      * agar bisa dihapus setelah request selesai.
-     * Sesuaikan [namaField] dengan upload.single("...") di backend.
+     * Sesuaikan [namaField] dengan field upload di backend.
      */
     suspend fun buatMultipartGambar(
         context: Context,
@@ -104,7 +123,10 @@ object ImageCompressor {
         return part to fileKompres
     }
 
-    private fun perkecilSampaiMuat(awal: Bitmap): ByteArray {
+    private fun perkecilSampaiMuat(
+        awal: Bitmap,
+        pesanMelebihiBatas: String
+    ): ByteArray {
         val penampung = ByteArrayOutputStream()
         var current = awal
         var hasil: ByteArray
@@ -133,9 +155,7 @@ object ImageCompressor {
                 }
             }
 
-            check(hasil.size <= BATAS_BYTE) {
-                "Ukuran gambar masih melebihi 2 MB setelah dikompresi."
-            }
+            check(hasil.size <= BATAS_BYTE) { pesanMelebihiBatas }
             return hasil
         } finally {
             if (current !== awal && !current.isRecycled) {
