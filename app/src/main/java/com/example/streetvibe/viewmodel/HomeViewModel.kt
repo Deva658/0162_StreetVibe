@@ -12,6 +12,7 @@ import com.example.streetvibe.modeldata.ProductData
 import com.example.streetvibe.modeldata.UserData
 import com.example.streetvibe.repositori.AuthRepository
 import com.example.streetvibe.repositori.ProductRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -39,7 +40,7 @@ data class HomeUiState(
     val searchQuery: String = "",
     val appliedFilter: ProductFilterState = ProductFilterState(),
     val draftFilter: ProductFilterState = ProductFilterState(),
-    @StringRes val filterErrorRes: Int? = null,
+    @get:StringRes val filterErrorRes: Int? = null,
     val showFilterSheet: Boolean = false,
     val showLogoutDialog: Boolean = false,
     val isLoading: Boolean = false,
@@ -58,6 +59,7 @@ class HomeViewModel(
         private set
 
     private var searchDebounceJob: Job? = null
+    private var loadProductsJob: Job? = null
 
     init {
         refreshUserAndCatalog()
@@ -84,26 +86,31 @@ class HomeViewModel(
         val kategoriParam = uiState.selectedCategoryId?.toString()
         val searchParam = uiState.searchQuery.trim().ifEmpty { null }
 
-        viewModelScope.launch {
+        loadProductsJob?.cancel()
+        loadProductsJob = viewModelScope.launch {
             uiState = uiState.copy(isLoading = true, errorMessage = null)
-            productRepository.getProducts(
-                kategori = kategoriParam,
-                search = searchParam,
-                ukuran = filter.ukuran?.trim()?.ifEmpty { null },
-                kondisi = filter.kondisi?.trim()?.ifEmpty { null },
-                minHarga = minHargaVal,
-                maxHarga = maxHargaVal,
-                status = "Tersedia"
-            ).onSuccess { list ->
-                uiState = uiState.copy(
-                    isLoading = false,
-                    products = list
-                )
-            }.onFailure { err ->
-                uiState = uiState.copy(
-                    isLoading = false,
-                    errorMessage = err.message
-                )
+            try {
+                productRepository.getProducts(
+                    kategori = kategoriParam,
+                    search = searchParam,
+                    ukuran = filter.ukuran?.trim()?.ifEmpty { null },
+                    kondisi = filter.kondisi?.trim()?.ifEmpty { null },
+                    minHarga = minHargaVal,
+                    maxHarga = maxHargaVal,
+                    status = "Tersedia"
+                ).onSuccess { list ->
+                    uiState = uiState.copy(
+                        isLoading = false,
+                        products = list
+                    )
+                }.onFailure { err ->
+                    uiState = uiState.copy(
+                        isLoading = false,
+                        errorMessage = err.message
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
             }
         }
     }
@@ -132,6 +139,7 @@ class HomeViewModel(
 
     fun onClearSearch() {
         searchDebounceJob?.cancel()
+        if (uiState.searchQuery.isEmpty()) return
         uiState = uiState.copy(searchQuery = "")
         loadProducts()
     }
@@ -198,7 +206,10 @@ class HomeViewModel(
     }
 
     fun resetFilters() {
+        searchDebounceJob?.cancel()
         uiState = uiState.copy(
+            selectedCategoryId = null,
+            searchQuery = "",
             draftFilter = ProductFilterState(),
             appliedFilter = ProductFilterState(),
             filterErrorRes = null,
@@ -231,10 +242,18 @@ class HomeViewModel(
 
     fun confirmLogout(onLoggedOut: () -> Unit) {
         uiState = uiState.copy(showLogoutDialog = false)
+        searchDebounceJob?.cancel()
+        loadProductsJob?.cancel()
         viewModelScope.launch {
             authRepository.logout()
             onLoggedOut()
         }
+    }
+
+    override fun onCleared() {
+        searchDebounceJob?.cancel()
+        loadProductsJob?.cancel()
+        super.onCleared()
     }
 
     companion object {
