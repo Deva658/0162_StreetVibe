@@ -185,6 +185,7 @@ class DetailTransaksiViewModel(
         val kodeStruk = uiState.effectiveKodeStruk
         val tx = detail.transaction
         val localReceipt = LocalEReceipt(
+            catatan = transactionRepository.getLocalReceiptByKode(kodeStruk)?.catatan.orEmpty(),
             kodeStruk = kodeStruk,
             waktuCetak = detail.eReceipt?.waktuCetak?.takeIf { it.isNotBlank() }
                 ?: tx.tanggalTransaksi.orEmpty(),
