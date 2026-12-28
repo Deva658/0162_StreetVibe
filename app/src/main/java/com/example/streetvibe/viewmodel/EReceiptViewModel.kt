@@ -11,7 +11,9 @@ import com.example.streetvibe.uicontroller.route.DestinasiEReceipt
 
 data class EReceiptUiState(
     val receipt: LocalEReceipt? = null,
-    val showDeleteDialog: Boolean = false
+    val showDeleteDialog: Boolean = false,
+    val catatanInput: String = receipt?.catatan.orEmpty(),
+    val catatanTersimpan: Boolean = false
 )
 
 class EReceiptViewModel(
@@ -32,6 +34,16 @@ class EReceiptViewModel(
         )
     )
         private set
+
+    fun onCatatanChange(value: String) {
+        uiState = uiState.copy(catatanInput = value.take(200), catatanTersimpan = false)
+    }
+
+    fun saveCatatan() {
+        val updated = uiState.receipt?.copy(catatan = uiState.catatanInput.trim()) ?: return
+        transactionRepository.saveLocalReceipt(updated)
+            .onSuccess { uiState = uiState.copy(receipt = updated, catatanTersimpan = true) }
+    }
 
     fun requestDelete() {
         uiState = uiState.copy(showDeleteDialog = true)
