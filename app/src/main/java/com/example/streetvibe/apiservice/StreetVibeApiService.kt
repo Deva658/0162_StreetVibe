@@ -1,5 +1,6 @@
 package com.example.streetvibe.apiservice
 
+import com.example.streetvibe.modeldata.SellerData
 import com.example.streetvibe.modeldata.AuthResponse
 import com.example.streetvibe.modeldata.CategoryData
 import com.example.streetvibe.modeldata.CategoryRequest
@@ -45,12 +46,18 @@ interface StreetVibeApiService {
     @PUT("api/auth/profile")
     suspend fun updateProfile(@Body request: UpdateProfileRequest): UpdateProfileResponse
 
+    @GET("api/auth/sellers")
+    suspend fun getSellers(@Query("search") search: String): List<SellerData>
+
+    @DELETE("api/auth/profile")
+    suspend fun deleteAccount(): MessageResponse
+
     @POST("api/auth/logout")
     suspend fun logout(): MessageResponse
 
     // Kategori
     @GET("api/products/categories")
-    suspend fun getCategories(): List<CategoryData>
+    suspend fun getCategories(@Query("search") search: String? = null): List<CategoryData>
 
     @POST("api/products/categories")
     suspend fun createCategory(@Body request: CategoryRequest): CategoryResponse
@@ -71,8 +78,8 @@ interface StreetVibeApiService {
         @Query("search") search: String? = null,
         @Query("ukuran") ukuran: String? = null,
         @Query("kondisi") kondisi: String? = null,
-        @Query("min_harga") minHarga: Double? = null,
-        @Query("max_harga") maxHarga: Double? = null,
+        @Query("min_harga") minHarga: Long? = null,
+        @Query("max_harga") maxHarga: Long? = null,
         @Query("status") status: String? = null,
         @Query("id_seller") idSeller: Int? = null
     ): List<ProductData>
@@ -119,9 +126,13 @@ interface StreetVibeApiService {
         @Body request: CreateTransactionRequest
     ): TransactionDetailResponse
 
+    @DELETE("api/transactions/{id}")
+    suspend fun deleteTransaction(@Path("id") id: Int): MessageResponse
+
     @GET("api/transactions")
     suspend fun getTransactions(
-        @Query("status") status: String? = null
+        @Query("status") status: String? = null,
+        @Query("search") search: String? = null
     ): List<TransactionSummaryData>
 
     @GET("api/transactions/{id}")
