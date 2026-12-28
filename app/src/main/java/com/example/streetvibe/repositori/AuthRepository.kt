@@ -1,5 +1,6 @@
 package com.example.streetvibe.repositori
 
+import com.example.streetvibe.modeldata.SellerData
 import com.example.streetvibe.apiservice.StreetVibeApiService
 import com.example.streetvibe.modeldata.AuthResponse
 import com.example.streetvibe.modeldata.LoginRequest
@@ -19,6 +20,8 @@ interface AuthRepository {
     suspend fun getProfile(): Result<UserData>
     suspend fun updateProfile(request: UpdateProfileRequest): Result<UpdateProfileResponse>
     suspend fun logout(): Result<Unit>
+    suspend fun searchSellers(query: String): Result<List<SellerData>>
+    suspend fun deleteAccount(): Result<Unit>
     fun getSavedUser(): UserData?
     fun isLoggedIn(): Boolean
     fun clearLocalSession()
@@ -94,6 +97,24 @@ class NetworkAuthRepository(
         } catch (e: Exception) {
             Result.failure(Exception(e.message ?: "Terjadi kesalahan"))
         }
+    }
+
+    override suspend fun searchSellers(query: String): Result<List<SellerData>> = try {
+        Result.success(apiService.getSellers(query))
+    } catch (e: HttpException) {
+        Result.failure(Exception(parseHttpError(e, "Gagal mencari penjual")))
+    } catch (e: IOException) {
+        Result.failure(Exception("Gagal terhubung ke server API"))
+    }
+
+    override suspend fun deleteAccount(): Result<Unit> = try {
+        apiService.deleteAccount()
+        fileStorageHelper.clearSession()
+        Result.success(Unit)
+    } catch (e: HttpException) {
+        Result.failure(Exception(parseHttpError(e, "Gagal menghapus akun")))
+    } catch (e: IOException) {
+        Result.failure(Exception("Gagal terhubung ke server API"))
     }
 
     override suspend fun logout(): Result<Unit> {
