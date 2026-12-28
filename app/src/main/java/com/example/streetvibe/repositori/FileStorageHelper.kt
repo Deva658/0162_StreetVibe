@@ -17,6 +17,8 @@ data class SessionData(
 
 class FileStorageHelper(private val context: Context) {
 
+    private val sessionLock = Any()
+
     private val json = Json {
         ignoreUnknownKeys = true
         isLenient = true
@@ -26,34 +28,48 @@ class FileStorageHelper(private val context: Context) {
     private val sessionFile: File
         get() = File(context.filesDir, SESSION_FILE_NAME)
 
+    private val sessionTempFile: File
+        get() = File(context.filesDir, "$SESSION_FILE_NAME.tmp")
+
     private val receiptsDir: File
         get() = File(context.filesDir, RECEIPTS_DIR_NAME).apply {
             if (!exists()) mkdirs()
         }
 
-    // ==================== Sesi JWT ====================
+    // ==================== Sesi JWT (Thread-Safe & Atomik) ====================
 
     fun saveSession(accessToken: String, refreshToken: String, user: UserData) {
-        val session = SessionData(
-            accessToken = accessToken,
-            refreshToken = refreshToken,
-            user = user
-        )
-        sessionFile.writeText(json.encodeToString(session))
+        synchronized(sessionLock) {
+            val session = SessionData(
+                accessToken = accessToken,
+                refreshToken = refreshToken,
+                user = user
+            )
+            val encoded = json.encodeToString(session)
+            val tmpFile = sessionTempFile
+            tmpFile.writeText(encoded)
+            if (!tmpFile.renameTo(sessionFile)) {
+                try {
+                    sessionFile.writeText(encoded)
+                } finally {
+                    if (tmpFile.exists()) tmpFile.delete()
+                }
+            }
+        }
     }
 
-    fun getSession(): SessionData? {
+    fun getSession(): SessionData? = synchronized(sessionLock) {
         return try {
             if (!sessionFile.exists()) return null
             val content = sessionFile.readText()
             if (content.isBlank()) return null
             json.decodeFromString<SessionData>(content)
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             null
         }
     }
 
-    fun updateAccessToken(newAccessToken: String) {
+    fun updateAccessToken(newAccessToken: String) = synchronized(sessionLock) {
         val current = getSession() ?: return
         saveSession(
             accessToken = newAccessToken,
@@ -62,7 +78,7 @@ class FileStorageHelper(private val context: Context) {
         )
     }
 
-    fun updateUser(updatedUser: UserData) {
+    fun updateUser(updatedUser: UserData) = synchronized(sessionLock) {
         val current = getSession() ?: return
         saveSession(
             accessToken = current.accessToken,
@@ -79,9 +95,12 @@ class FileStorageHelper(private val context: Context) {
 
     fun isLoggedIn(): Boolean = !getAccessToken().isNullOrBlank()
 
-    fun clearSession() {
+    fun clearSession() = synchronized(sessionLock) {
         if (sessionFile.exists()) {
             sessionFile.delete()
+        }
+        if (sessionTempFile.exists()) {
+            sessionTempFile.delete()
         }
     }
 
